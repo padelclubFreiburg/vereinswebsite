@@ -137,39 +137,20 @@ const link = "text-primary-dark underline hover:no-underline";
         Protokolle über den Versand der E-Mails löschen wir nach 90 Tagen.
       </p>
 
-      <h2 class={h2}>6. Frühere Veranstaltungen mit Zahlung (2026)</h2>
+      <h2 class={h2}>6. Veranstaltungen mit Teilnahmegebühr</h2>
       <p class="type-body">
-        Für das Americano-Turnier und die One-Point-Challenge im Juli 2026 lief die Anmeldung über eigene Seiten mit
-        Online-Zahlung. Verarbeitet wurden Vor- und Nachname, E-Mail-Adresse, Mobilnummer, Playtomic-Level, Geschlecht,
-        Angaben zur Mitgliedschaft (ggf. mit Mitgliedsnummer), gebuchte Leistungen (z. B. Lose für die Tombola) und der
-        gezahlte Betrag. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung der Zahlungsbelege Art. 6
-        Abs. 1 lit. c DSGVO.
+        Kostet eine Veranstaltung eine Gebühr (wie das Americano-Turnier und die One-Point-Challenge im Juli 2026),
+        läuft die Zahlung über Stripe (Stripe Payments Europe, Ltd., Irland). Kartendaten oder Bankverbindungen erhalten
+        wir nicht. Stripe verarbeitet Zahlungsdaten teilweise in eigener Verantwortung, es gilt zusätzlich die
+        Datenschutzerklärung von Stripe. Zur Anmeldung speichern wir den Zahlungsstatus, den Betrag und das Datum.
       </p>
-      <p class="type-body">Dabei haben wir folgende Dienstleister eingesetzt:</p>
-      <ul class={liste}>
-        <li>
-          <strong class="font-semibold text-neutraldark">Stripe</strong> (Stripe Payments Europe, Ltd., Irland) für die
-          Zahlung. Kartendaten oder Bankverbindungen erhalten wir nicht. Stripe verarbeitet Zahlungsdaten teilweise in
-          eigener Verantwortung, es gilt zusätzlich die Datenschutzerklärung von Stripe.
-        </li>
-        <li>
-          <strong class="font-semibold text-neutraldark">Google</strong> (Google Ireland Limited, Irland) für die Liste
-          der Anmeldungen in Google Sheets. Google kann Daten in den USA verarbeiten, die Übermittlung stützt sich auf das
-          EU-US Data Privacy Framework und die Standardvertragsklauseln der EU-Kommission.
-        </li>
-        <li>
-          <strong class="font-semibold text-neutraldark">Resend</strong> (Resend, Inc., USA) für den Versand der
-          Bestätigungs-E-Mails. Die Übermittlung in die USA stützt sich auf die Standardvertragsklauseln der
-          EU-Kommission.
-        </li>
-        <li>
-          <strong class="font-semibold text-neutraldark">easyVerein</strong> (Abschnitt 9) für die Prüfung, ob eine
-          Mitgliedschaft besteht.
-        </li>
-      </ul>
       <p class="type-body">
-        Diese Anmeldedaten löschen wir spätestens fünf Jahre nach der Veranstaltung. Zahlungsbelege bewahren wir wegen
-        der gesetzlichen Aufbewahrungspflichten zehn Jahre auf.
+        Hängt die Gebühr von der Mitgliedschaft ab, verarbeiten wir Angaben zur Mitgliedschaft (ggf. die Mitgliedsnummer)
+        und prüfen bei easyVerein (Abschnitt 9), ob eine Mitgliedschaft besteht.
+      </p>
+      <p class="type-body">
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung der Zahlungsbelege Art. 6 Abs. 1 lit. c
+        DSGVO. Zahlungsbelege bewahren wir wegen der gesetzlichen Aufbewahrungspflichten zehn Jahre auf.
       </p>
 
       <h2 class={h2}>7. PCF Liga</h2>
