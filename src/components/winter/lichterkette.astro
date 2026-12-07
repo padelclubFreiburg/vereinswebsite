@@ -1,0 +1,52 @@
+---
+// Lichterkette am unteren Rand einer dunklen Fläche: durchhängender Draht mit Birnen in Neon,
+// Lavendel und Weiß (CI-Farben, Neon nur auf dunklem Grund). Die Birnen funkeln leise,
+// bei „Bewegung reduzieren“ leuchten sie ruhig. Rein dekorativ.
+const { class: className } = Astro.props;
+
+const FARBEN = ["#c8f000", "#cea8f0", "#ffffff"];
+// Draht: Bögen von 200 Einheiten, tiefster Punkt 42, Aufhängung bei 10
+const kurve = (t: number) => (1 - t) ** 2 * 10 + 2 * (1 - t) * t * 42 + t ** 2 * 10;
+const birnen = Array.from({ length: 6 }, (_, bogen) =>
+  [0.2, 0.5, 0.8].map((t, i) => ({ x: bogen * 200 + t * 200, y: kurve(t), nr: bogen * 3 + i })),
+).flat();
+const draht = "M0 10Q100 42 200 10" + Array.from({ length: 5 }, (_, i) => `T${(i + 2) * 200} 10`).join("");
+---
+
+<svg class:list={["h-16 w-full", className]} viewBox="0 0 1200 64" preserveAspectRatio="xMidYMin slice" fill="none" aria-hidden="true" focusable="false">
+  <path d={draht} stroke="#fff" stroke-opacity="0.3" stroke-width="1.5" vector-effect="non-scaling-stroke"></path>
+  {
+    birnen.map((b) => {
+      const farbe = FARBEN[b.nr % 3];
+      return (
+        <g class="birne" style={`animation-delay:-${((b.nr * 0.7) % 3).toFixed(1)}s`}>
+          <circle cx={b.x} cy={b.y + 12} r="10" fill={farbe} fill-opacity="0.14" />
+          <rect x={b.x - 2.5} y={b.y} width="5" height="4" rx="1" fill="#fff" fill-opacity="0.55" />
+          <ellipse cx={b.x} cy={b.y + 12} rx="4.5" ry="7" fill={farbe} />
+        </g>
+      );
+    })
+  }
+</svg>
+
+<style>
+  .birne {
+    animation: pcf-funkeln 3s ease-in-out infinite;
+  }
+
+  @keyframes pcf-funkeln {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .birne {
+      animation: none;
+    }
+  }
+</style>

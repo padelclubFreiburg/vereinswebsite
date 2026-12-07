@@ -62,6 +62,10 @@ src/
     cta.astro                 zwei Boxen: „Werde jetzt Mitglied!“ (dunkel, Neon-Button, Spielfeldlinien) und
                               „PCF Liga“ (Lavendel, Eckdaten im Array `ligaFakten`, Link zur Liga-Seite)
     court-lines.astro         Spielfeld-Muster (CI 6), nur auf dunklem Grund
+    winter/                   weihnachtliche Motive für dunkle Flächen (Winter-Americano): weihnachts-motiv.astro
+                              (Kugeln, eine als Neon-Padelball, Schneeflocken), schneefall.astro, lichterkette.astro,
+                              flocke.ts (Pfade für Schneeflocken und Funkelsterne). CI-Farben im Linienstil der
+                              Spielfeldlinien; Animationen stehen bei „Bewegung reduzieren“ still
     logos.astro               Partnerlogos (Array `partners`), Anker #partner
     pricing.astro             Card für eine Mitgliedschaft
     contactform.astro         Kontaktformular (Web3Forms), Feld „Worum geht's?“ mit FAQ-Vorschlägen
