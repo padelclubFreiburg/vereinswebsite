@@ -63,8 +63,8 @@
         {
           "binding": "DB",
           "database_name": "pcf-events",
-          // D1 im Vereinskonto, Jurisdiction EU (legt Fabio an, die ID kommt hier hinein)
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          // D1 im Vereinskonto, Jurisdiction EU (angelegt von Fabio, 7.12.2026)
+          "database_id": "b424051d-3eb8-44c8-9c22-3ca59f5eef8f",
           "migrations_dir": "migrations",
         },
       ],
