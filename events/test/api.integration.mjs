@@ -4,7 +4,7 @@
 // Admin-Aktionen, Fristen, CSV, Modus „Reihenfolge“ und gleichzeitige Anmeldungen.
 // Mails landen lokal in der Konsole (Marker [pcf-events-mail]); daraus liest der Test die Abmeldelinks.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -277,6 +277,22 @@ try {
   check(ok.length === 20 && conf === 5, `20 gleichzeitig: ${conf} dabei, ${ok.length - conf} Warteliste`);
   const positions = ok.filter((r) => r.json.status === "waitlist").map((r) => r.json.position).sort((a, b) => a - b);
   check(new Set(positions).size === 15, `Wartelistenplätze eindeutig (${positions.join(",")})`);
+
+  console.log("\n== Speicherfristen (täglicher Cron)");
+  const alt = person(90, { email: "alt2020@test.de" });
+  const altReg = await call("POST", "/api/events/test-reihenfolge/register", { body: alt, now: "2020-01-15T10:00:00+01:00" });
+  check(altReg.status === 200, "Anmeldung mit Datum 2020 angelegt");
+  const regsOf = async (id) => (await call("GET", `/api/events/admin/events/${id}`)).json.registrations.map((r) => r.email);
+  const vorher = await regsOf("test-reihenfolge");
+  check(vorher.includes("alt2020@test.de"), "alte Anmeldung vor dem Löschlauf vorhanden");
+  const cronAnzahl = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8").split('"30 2 * * *"').length - 1;
+  check(cronAnzahl === 2, "Cron für die Speicherfristen steht in wrangler.jsonc (lokal und production)");
+  const lauf = await fetch(`${BASE}/__scheduled?cron=30+2+*+*+*`);
+  check(lauf.status === 200, "Cron 30 2 * * * läuft");
+  await waitFor(async () => !(await regsOf("test-reihenfolge")).includes("alt2020@test.de"), "alte Anmeldung gelöscht");
+  const nachher = await regsOf("test-reihenfolge");
+  check(nachher.length === vorher.length - 1 && fcEmails.every((e) => nachher.includes(e)), "aktuelle Anmeldungen bleiben");
+  check((await regsOf(EV)).length === 40, "Winter-Americano unverändert (40 Zeilen, auch Abgemeldete)");
 } catch (err) {
   check(false, `Abbruch: ${err?.stack ?? err}`);
 } finally {

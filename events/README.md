@@ -98,6 +98,7 @@ src/domain/                 reine Logik: Phasen, Losung, Prüfung der Eingaben
 src/config/                 Events (eine Datei je Event), events.ts (Liste), dev-events.ts (nur lokal)
 src/mail/                   Vorlagen, Provider (Email Sending / Konsole), Outbox mit Wiederholung
 src/admin/access.ts         Prüfung des Cloudflare-Access-Tokens
+src/retention.ts            Speicherfristen (täglicher Cron)
 test/                       Unit-Tests (vitest) und API-Integrationstest
 ```
 
@@ -119,8 +120,11 @@ Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafü
 
 ## Datenschutz
 
-- Gespeichert werden Name, E-Mail, Mobilnummer, Geschlecht, Playtomic-Level und Anmerkung, in der EU-Jurisdiktion von D1. Mails laufen über Cloudflare Email Sending. Beides muss in der Datenschutzerklärung stehen (offen, siehe CLAUDE.md).
+- Gespeichert werden Name, E-Mail, Mobilnummer, Geschlecht, Playtomic-Level und Anmerkung, in der EU-Jurisdiktion von D1. Mails laufen über Cloudflare Email Sending. Beides steht in der Datenschutzerklärung (`src/pages/datenschutz.astro`, Abschnitt 5).
 - Lokal und in Tests stehen nur erfundene Daten, im Repo keine Personendaten.
-- **Löschen nach dem Event** (Vorschlag: drei Monate danach) in der D1-Konsole:
+- **Speicherfristen, automatisch** (täglicher Cron 2:30 UTC, `src/retention.ts`):
+  - Anmeldungen und Änderungsprotokoll 5 Jahre nach der Anmeldung, also spätestens 5 Jahre nach der Veranstaltung (Entscheidung Fabio, 7.12.2026)
+  - erledigte Mails der Outbox (mit Empfängeradresse) nach 90 Tagen
+  - Ändert sich eine Frist, auch die Datenschutzerklärung anpassen.
+- Früher löschen geht per Hand in der D1-Konsole, z. B. für ein Event:
   `DELETE FROM mail_outbox WHERE event_id = '…'; DELETE FROM audit_log WHERE event_id = '…'; DELETE FROM registration WHERE event_id = '…';`
-  Ein automatischer Löschlauf per Cron ist eine mögliche Erweiterung.
