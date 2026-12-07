@@ -39,7 +39,8 @@ npm run preview
 src/
   layouts/Layout.astro        <head> (Titel „Seite | Padel Club Freiburg e.V.“, Beschreibung, OG, Favicons,
                               theme-color, Fonts), Sprunglink, Navbar, <main id="inhalt">, Footer.
-                              Props: title (leer = „Willkommen“), description. Slot "head" für JSON-LD o. Ä.
+                              Props: title (leer = „Willkommen“), description, noindex (interne Seiten).
+                              Slot "head" für JSON-LD o. Ä.
   styles/global.css           Tokens (@theme), Basis (Fokusring, Rahmenfarbe), Utilities type-hero, type-banner,
                               type-big-number, type-h2, type-h3, type-body, icon-stroke; Farben für .prose und .faq-answer
   components/
@@ -83,6 +84,8 @@ src/
     team.astro                /team        aus Collection `team`
     news.astro                /news        aus Collection `blog`
     blog/[slug].astro         /blog/<slug> einzelner Beitrag (nur veröffentlichte)
+    winter-americano.astro    /winter-americano  Anmeldung Winter-Americano 19.12.2026 (nur intern geteilt, siehe
+                              „Eventseiten und Functions“)
     impressum.astro, datenschutz.astro, 404.astro
   content/
     config.ts                 Schemas der Collections blog, team, faq, courts
@@ -128,6 +131,8 @@ Umgebungsvariablen der Functions (in Cloudflare gesetzt, nie ins Repo):
 `CAPACITY_KV` (KV-Binding), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ONE_GAME_STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `CONFIRMATION_BCC`, `EASYVEREIN_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB_NAME`, `ONE_GAME_SHEET_ID`, `ONE_GAME_SHEET_TAB_NAME`.
 Für ein neues Event zuerst `functions/api/_lib/event-config.js` anpassen.
 
+**Winter-Americano (`src/pages/winter-americano.astro`):** erste Eventseite im neuen Design (Astro-Layout). Sie nutzt nicht die Functions, sondern eine Google-Apps-Script-Web-App, die die Anmeldungen in ein Google Sheet schreibt, die Warteliste führt (Nachrücken nach Anmelde-Reihenfolge) und die Mails verschickt. Das Script liegt nicht im Repo, sondern im Sheet (Erweiterungen → Apps Script). In der Seite oben `SCRIPT_URL` (Web-App-URL, endet auf `/exec`) eintragen; ohne URL läuft sie im Demo-Modus mit sichtbarem Warnhinweis und schickt nichts ab. `MAX_PLAETZE` in der Seite muss zu `CONFIG.MAX_PLAETZE` im Script passen. Die Seite ist `noindex` und steht über `NICHT_IN_SITEMAP` in `astro.config.mjs` nicht in der Sitemap, weil der Link nur intern geteilt wird.
+
 ## Design-Regeln (Kurzfassung aus dem CI-Guide)
 
 Ausführlich und verbindlich in [`docs/ci-guide.md`](docs/ci-guide.md). Das Wichtigste:
@@ -156,5 +161,6 @@ Ausführlich und verbindlich in [`docs/ci-guide.md`](docs/ci-guide.md). Das Wich
 - **Seite `/brand`:** umgesetzt (November 2026), ohne Abschnitt zu Partnerlogos (Regel dafür fehlt im CI-Guide, Vorstand). Druckfarben (CMYK, Pantone) sind noch nicht festgelegt. Die SVGs von Liga-Logo und horizontalem Liga-Logo haben einen um den Überhang von C und G erweiterten Bildausschnitt; im Canvas „PCF Liga – Logo-Set“ ist das noch nicht nachgezogen.
 - **FAQ-Seite `/faq`:** umgesetzt. Quelle: FAQ-PDF des Vereins, Stand September 2026 (gegendert, Überschneidungen zusammengelegt).
 - **Logos:** Die aus den PNGs nachgezeichneten SVGs sind die offiziellen Logo-Dateien des Vereins (CI-Guide 1.5), weitere Vektordateien kommen nicht. Es fehlt nur noch die einfarbige Variante in Anthrazit (CI-Guide 12).
-- **Datenschutzerklärung:** spricht nur von Links zu Instagram; die FAQ verlinkt inzwischen auch auf YouTube, ARD Mediathek und WhatsApp-Gruppen (nur Links, keine Einbettung). Bei der nächsten Überarbeitung prüfen.
+- **Datenschutzerklärung:** spricht nur von Links zu Instagram; die FAQ verlinkt inzwischen auch auf YouTube, ARD Mediathek und WhatsApp-Gruppen (nur Links, keine Einbettung). Bei der nächsten Überarbeitung prüfen. Außerdem fehlen dort die Event-Anmeldungen und die Dienste dahinter (Google Sheets und Apps Script beim Winter-Americano; Resend, Stripe, easyVerein bei den älteren Eventseiten), obwohl die Formulare auf die Datenschutzerklärung verweisen.
+- **Winter-Americano (19.12.2026):** Seite gebaut (Dezember 2026). Offen: Google Sheet mit Apps Script einrichten, `SCRIPT_URL` eintragen, End-to-End-Test mit echter Adresse.
 - **Hauptüberschrift Startseite:** ab Tablet zweizeilig; auf dem Handy dreizeilig, weil die Display-Schrift laut CI mobil mindestens 60 px groß ist (unter 390 px Breite skaliert sie leicht herunter).
