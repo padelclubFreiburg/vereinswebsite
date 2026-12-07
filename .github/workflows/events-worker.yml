@@ -1,0 +1,92 @@
+# Worker „pcf-events“ (Event-Anmeldungen, events/README.md).
+# Prüft bei jedem Pull Request und Push, der events/ ändert (ohne Secrets).
+# Deployt nur bei einem Push auf main: Migrationen auf die D1 „pcf-events“, dann den Worker.
+# Wie bei der PCF Liga hat Claude Code keinen Cloudflare-Zugang; deployt wird nur hier.
+# Repository-Secrets (setzt Fabio): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+name: Events-Worker
+
+on:
+  push:
+    branches: [main]
+    paths: ["events/**", ".github/workflows/events-worker.yml"]
+  pull_request:
+    paths: ["events/**", ".github/workflows/events-worker.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: events-worker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Typecheck und Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: events
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: events/package-lock.json
+      - name: Abhängigkeiten
+        run: npm ci --legacy-peer-deps
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit-Tests
+        run: npm test
+      - name: API-Tests gegen wrangler dev
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npm run test:api
+
+  deploy:
+    name: Deploy production
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: events
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: events/package-lock.json
+      - name: Abhängigkeiten
+        run: npm ci --legacy-peer-deps
+      - name: Migrationen (production)
+        run: npx wrangler d1 migrations apply DB --remote --env production
+      - name: Deploy pcf-events
+        run: npx wrangler deploy --env production --var "APP_VERSION:${GITHUB_SHA}"
+      - name: Smoke-Test /api/events/health
+        run: |
+          url="https://www.padelclub-freiburg.de/api/events/health"
+          for attempt in 1 2 3 4 5 6; do
+            if body=$(curl -fsS --max-time 10 "$url"); then
+              if echo "$body" | grep -q "\"version\":\"$GITHUB_SHA\""; then
+                echo "pcf-events läuft mit Version $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::$url antwortet nicht mit Version $GITHUB_SHA (Route oder Deploy prüfen, events/README.md)"
+          exit 1

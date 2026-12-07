@@ -10,13 +10,15 @@ export interface Props {
   // Seitentitel ohne Vereinsnamen, z. B. "Kontakt". Leer = Startseite ("Willkommen").
   title?: string;
   description?: string;
+  // true = Suchmaschinen sollen die Seite nicht aufnehmen (z. B. interne Eventseiten)
+  noindex?: boolean;
 }
 
 const SITE_NAME = "Padel Club Freiburg e.V.";
 const DEFAULT_DESCRIPTION =
   "Der Padel Club Freiburg e.V. ist der erste Padel-Verein im Raum Freiburg: die Heimat für Padel in Freiburg, offen für alle Spielstärken und Altersgruppen.";
 
-const { title, description = DEFAULT_DESCRIPTION } = Astro.props;
+const { title, description = DEFAULT_DESCRIPTION, noindex = false } = Astro.props;
 
 const pageTitle = `${title || "Willkommen"} | ${SITE_NAME}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
@@ -37,6 +39,7 @@ const ogImage = new URL("/opengraph.jpg", Astro.site).toString();
       title={pageTitle}
       description={description}
       canonical={canonicalURL}
+      noindex={noindex}
       twitter={{
         creator: "@padelclubfreiburg",
         site: "@padelclubfreiburg",

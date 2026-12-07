@@ -1,0 +1,73 @@
+// Worker „pcf-events“: Anmeldungen für Vereins-Events (Americanos usw.), siehe README.md.
+//
+// Oben steht die lokale Entwicklung (npm run dev): lokale D1, Mails nur in der Konsole.
+// production steht unter "env" und wird nur über GitHub Actions deployt
+// (.github/workflows/events-worker.yml, wie bei der PCF Liga). Hier stehen keine Secrets und
+// keine Personendaten. ADMIN_EMAILS setzt Fabio im Dashboard als Worker-Secret.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pcf-events-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Keine workers.dev-Adresse und keine Vorschau-URLs: Der Worker hängt nur an den Routen unten.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Cron nur für den Mailversand: holt Mails nach, die beim ersten Versuch nicht rausgingen.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "ENVIRONMENT": "development",
+    // Lokal läuft die Website über den Astro-Dev-Server (Proxy auf diesen Worker).
+    "PUBLIC_URL": "http://localhost:4321",
+    "MAIL_FROM": "info@padelclub-freiburg.de",
+    "MAIL_FROM_NAME": "Padel Club Freiburg",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+  },
+  // Anmeldungen je IP: lokal großzügig, weil alle Tests von einer Adresse kommen.
+  // namespace_id ist eine frei gewählte Zahl, je Umgebung verschieden (die Liga nutzt 1001–1003).
+  "ratelimits": [{ "name": "REGISTER_LIMITER", "namespace_id": "2001", "simple": { "limit": 1000, "period": 60 } }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pcf-events-dev",
+      // Lokale D1 (.wrangler/state), die ID ist nur ein Schlüssel.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "env": {
+    "production": {
+      "name": "pcf-events",
+      // Der Worker übernimmt nur /api/events/* auf der Vereinsdomain, alles andere liefert
+      // weiter Cloudflare Pages aus. Dadurch rufen die Seiten die API ohne CORS auf.
+      "routes": [
+        { "pattern": "www.padelclub-freiburg.de/api/events/*", "zone_name": "padelclub-freiburg.de" },
+        { "pattern": "padelclub-freiburg.de/api/events/*", "zone_name": "padelclub-freiburg.de" },
+      ],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "PUBLIC_URL": "https://www.padelclub-freiburg.de",
+        "MAIL_FROM": "info@padelclub-freiburg.de",
+        "MAIL_FROM_NAME": "Padel Club Freiburg",
+        // Cloudflare Access (Zero Trust) für /admin/events und /api/events/admin/*:
+        // Team-Domain und Application Audience (AUD) aus dem Dashboard, beides kein Secret.
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+      },
+      "ratelimits": [{ "name": "REGISTER_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }],
+      "triggers": { "crons": ["*/5 * * * *"] },
+      // Cloudflare Email Sending (wie bei der Liga, ADR 0004 dort): nur dieser Absender ist erlaubt.
+      "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["info@padelclub-freiburg.de"] }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "pcf-events",
+          // D1 im Vereinskonto, Jurisdiction EU (angelegt von Fabio, 7.12.2026)
+          "database_id": "b424051d-3eb8-44c8-9c22-3ca59f5eef8f",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
+}

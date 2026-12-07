@@ -1,0 +1,24 @@
+{
+  "name": "pcf-events",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Worker für Event-Anmeldungen des Padel Club Freiburg e.V. (siehe README.md)",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:reset": "rm -rf .wrangler/state && npm run db:migrate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:api": "node test/api.integration.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.1"
+  }
+}

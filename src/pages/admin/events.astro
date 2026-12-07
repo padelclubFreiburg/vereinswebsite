@@ -1,0 +1,390 @@
+---
+// Admin für Event-Anmeldungen (Worker „pcf-events“, events/README.md). Geschützt durch Cloudflare Access
+// (eine Access-Anwendung für /admin/events und /api/events/admin). Die Seite selbst enthält keine Daten,
+// sie lädt alles aus der Admin-API. noindex und nicht in der Sitemap.
+import Layout from "@/layouts/Layout.astro";
+import Container from "@/components/container.astro";
+
+const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 text-base leading-6";
+---
+
+<Layout title="Anmeldungen verwalten" description="Admin-Bereich für Event-Anmeldungen" noindex>
+  <Container>
+    <div class="pt-12 lg:pt-16">
+      <h1 class="type-hero">Anmeldungen</h1>
+      <p class="type-body mt-4" data-wer>Lädt …</p>
+
+      <div class:list={[hinweis, "mt-6 border-l-danger"]} role="alert" data-ladefehler hidden>
+        <p class="font-semibold">Fehler: Die Daten konnten nicht geladen werden.</p>
+        <p class="mt-1" data-ladefehler-text></p>
+      </div>
+
+      <div data-inhalt hidden>
+        <div class="mt-8 flex flex-col gap-2 sm:max-w-[28rem]" data-auswahl-feld hidden>
+          <label for="event-auswahl" class="block text-base leading-6 font-semibold">Event</label>
+          <select id="event-auswahl" class="block min-h-touch w-full rounded-sm border border-field-border bg-white px-3 py-2 text-base"></select>
+        </div>
+
+        <section class="mt-8 rounded-lg border border-border bg-neutrallight p-6" aria-labelledby="event-name">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 id="event-name" class="type-h3 text-xl"></h2>
+            <span class="rounded-sm bg-primary-tint px-3 py-1 text-sm font-semibold text-primary-dark" data-phase></span>
+          </div>
+          <p class="mt-2 text-base leading-6 text-text-muted" data-fristen></p>
+          <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-4" data-zahlen></dl>
+        </section>
+
+        <section class="mt-6" aria-label="Aktionen">
+          <p class="type-body" data-hinweis-aktion></p>
+          <div class="mt-4 flex flex-wrap gap-3" data-aktionen></div>
+          <div class="mt-4" role="status" aria-live="polite" data-meldung></div>
+        </section>
+
+        <section class="mt-10" aria-labelledby="mails-titel">
+          <h2 id="mails-titel" class="type-h3">Mails</h2>
+          <p class="type-body mt-1" data-mails></p>
+          <div class="mt-3" data-mail-fehler></div>
+        </section>
+
+        <section class="mt-10" aria-labelledby="liste-titel">
+          <h2 id="liste-titel" class="type-h2">Teilnehmer:innen</h2>
+          <div class="mt-6 grid gap-4 sm:grid-cols-2 sm:max-w-[40rem]">
+            <div>
+              <label for="suche" class="block text-base leading-6 font-semibold">Suchen</label>
+              <input id="suche" type="search" placeholder="Name oder E-Mail" class="mt-2 block min-h-touch w-full rounded-sm border border-field-border bg-white px-3 py-2 text-base placeholder:text-text-muted" />
+            </div>
+            <div>
+              <label for="filter" class="block text-base leading-6 font-semibold">Status</label>
+              <select id="filter" class="mt-2 block min-h-touch w-full rounded-sm border border-field-border bg-white px-3 py-2 text-base">
+                <option value="">Alle</option>
+                <option value="registered">Im Lostopf</option>
+                <option value="seeded">Gesetzt</option>
+                <option value="confirmed">Dabei</option>
+                <option value="waitlist">Warteliste</option>
+                <option value="cancelled">Abgemeldet</option>
+                <option value="excluded">Ausgeschlossen</option>
+              </select>
+            </div>
+          </div>
+          <p class="mt-4 text-base leading-6 text-text-muted" data-treffer></p>
+          <div class="mt-4 overflow-x-auto rounded-lg border border-border">
+            <table class="w-full border-collapse text-base leading-6 tabular-nums">
+              <thead>
+                <tr class="bg-neutraldark text-left text-white">
+                  <th scope="col" class="px-4 py-3 font-semibold">Nr.</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Name und Kontakt</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Status</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Level</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Anmerkungen</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Aktionen</th>
+                </tr>
+              </thead>
+              <tbody data-zeilen></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </Container>
+</Layout>
+
+<script>
+  import { api, formatBerlin, PHASE_LABEL, STATUS_LABEL, type ApiResult } from "@/lib/events-api";
+  import { buttonBase, buttonVariants } from "@/components/ui/button-styles";
+
+  type Counts = Record<"registered" | "confirmed" | "waitlist" | "cancelled" | "excluded", number>;
+  type Summary = {
+    id: string;
+    name: string;
+    mode: "lottery" | "first_come";
+    capacity: number;
+    date: string;
+    pagePath: string;
+    registrationClosesAt: string;
+    cancellationDeadline: string;
+    phase: "upcoming" | "registration" | "closed" | "drawn" | "published";
+    state: { drawn_at: string | null; drawn_by: string | null; published_at: string | null; published_by: string | null } | null;
+    counts: Counts;
+  };
+  type Reg = {
+    id: string;
+    status: keyof Counts;
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    gender: string | null;
+    level: number | null;
+    note: string | null;
+    photo_consent: boolean;
+    seeded: boolean;
+    rank: number | null;
+    admin_note: string | null;
+    created_at: string;
+    waitlistPosition: number | null;
+  };
+  type Detail = {
+    actor: string;
+    event: Summary;
+    registrations: Reg[];
+    mails: Record<"pending" | "sent" | "skipped" | "failed", number>;
+    failedMails: { id: string; template: string; recipient: string; attempts: number; last_error: string | null }[];
+  };
+
+  const el = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const params = new URLSearchParams(location.search);
+  let eventId = params.get("event") ?? "";
+  let detail: Detail | null = null;
+
+  const BTN_PRIMARY = `${buttonBase} ${buttonVariants.primary} disabled:cursor-not-allowed disabled:opacity-50`;
+  const BTN_SECONDARY = `${buttonBase} ${buttonVariants.secondary} disabled:cursor-not-allowed disabled:opacity-50`;
+  const BTN_ROW =
+    "inline-flex min-h-touch items-center justify-center rounded-sm border-2 border-neutraldark bg-white px-3 text-base font-semibold whitespace-nowrap text-neutraldark transition-colors hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-50";
+
+  function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string): HTMLElementTagNameMap[K] {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  // Klassen ausgeschrieben, damit Tailwind sie beim Build findet
+  const LINIE = { success: "border-l-success", danger: "border-l-danger", secondary: "border-l-secondary" } as const;
+
+  function meldung(art: keyof typeof LINIE, titel: string, text = "") {
+    const box = node("div", `rounded-sm border border-border border-l-4 ${LINIE[art]} bg-white px-6 py-4 text-base leading-6`);
+    box.setAttribute("role", art === "danger" ? "alert" : "status");
+    box.append(node("p", "font-semibold", titel));
+    if (text) box.append(node("p", "mt-1", text));
+    const ziel = el("[data-meldung]");
+    ziel.replaceChildren(box);
+  }
+
+  function ladefehler(r: ApiResult<unknown> & { ok: false }) {
+    el("[data-wer]").textContent = "";
+    el("[data-ladefehler-text]").textContent =
+      r.status === 401 || r.status === 403 || r.status === undefined
+        ? `${r.error} Lade die Seite neu, um dich über Cloudflare Access anzumelden.`
+        : r.error;
+    el("[data-ladefehler]").hidden = false;
+  }
+
+  async function aktion(pfad: string, body: unknown, erfolg: (r: Record<string, unknown>) => string, frage?: string) {
+    if (frage && !confirm(frage)) return;
+    document.querySelectorAll<HTMLButtonElement>("[data-aktionen] button, [data-zeilen] button").forEach((b) => (b.disabled = true));
+    const r = await api<Record<string, unknown>>(`/admin/events/${eventId}${pfad}`, { method: "POST", body: body ?? {} });
+    if (r.ok) meldung("success", erfolg(r));
+    else meldung("danger", "Fehler: Das hat nicht geklappt.", r.error);
+    await laden();
+  }
+
+  function zeigeKopf(d: Detail) {
+    const e = d.event;
+    el("#event-name").textContent = `${e.name} · ${e.date}`;
+    el("[data-phase]").textContent = PHASE_LABEL[e.phase] ?? e.phase;
+    const teile = [
+      `Anmeldeschluss ${formatBerlin(e.registrationClosesAt)}`,
+      `Abmeldefrist ${formatBerlin(e.cancellationDeadline)}`,
+      e.mode === "lottery" ? "Plätze per Los" : "Plätze nach Reihenfolge",
+    ];
+    if (e.state?.drawn_at) teile.push(`gelost ${formatBerlin(e.state.drawn_at)} von ${e.state.drawn_by}`);
+    if (e.state?.published_at) teile.push(`veröffentlicht ${formatBerlin(e.state.published_at)} von ${e.state.published_by}`);
+    el("[data-fristen]").textContent = teile.join(" · ");
+
+    const gesetzt = d.registrations.filter((r) => r.seeded && r.status === "registered").length;
+    const vorLosung = e.mode === "lottery" && ["upcoming", "registration", "closed"].includes(e.phase);
+    const kacheln: [string, string | number][] = [
+      ["Plätze", e.capacity],
+      ...(vorLosung ? ([["Im Lostopf", e.counts.registered], ["davon gesetzt", gesetzt]] as [string, number][]) : []),
+      ["Dabei", e.counts.confirmed],
+      ["Warteliste", e.counts.waitlist],
+      ["Abgemeldet", e.counts.cancelled],
+      ["Ausgeschlossen", e.counts.excluded],
+    ];
+    el("[data-zahlen]").replaceChildren(
+      ...kacheln.map(([label, wert]) => {
+        const div = node("div");
+        div.append(node("dt", "text-base leading-6 font-semibold text-text-muted", label), node("dd", "type-big-number mt-1", String(wert)));
+        return div;
+      }),
+    );
+  }
+
+  function zeigeAktionen(d: Detail) {
+    const e = d.event;
+    const box = el("[data-aktionen]");
+    const knoepfe: HTMLElement[] = [];
+    const knopf = (text: string, cls: string, onClick: () => void) => {
+      const b = node("button", cls, text);
+      b.type = "button";
+      b.addEventListener("click", onClick);
+      knoepfe.push(b);
+    };
+    let hinweisText = "";
+    if (e.mode === "lottery") {
+      if (e.phase === "upcoming" || e.phase === "registration") {
+        hinweisText = `Die Anmeldung läuft bis ${formatBerlin(e.registrationClosesAt)}. Bis dahin kannst du Personen setzen; losen kannst du danach.`;
+      } else if (e.phase === "closed") {
+        hinweisText = `Anmeldeschluss ist vorbei. Prüf die Gesetzten und schließ Personen aus, die nicht teilnehmen dürfen. Dann lose ${e.capacity} Plätze aus. Mails gehen erst beim Veröffentlichen raus.`;
+        knopf("Losung durchführen", BTN_PRIMARY, () =>
+          aktion("/draw", {}, (r) => `Gelost: ${r.confirmed} dabei, ${r.waitlist} auf der Warteliste (${r.seeded} gesetzt). Noch ist keine Mail raus.`, `Jetzt ${e.capacity} Plätze unter ${e.counts.registered} Anmeldungen auslosen?`),
+        );
+      } else if (e.phase === "drawn") {
+        hinweisText = "Gelost. Prüf das Ergebnis in der Liste. Beim Veröffentlichen bekommen alle eine Mail: „Du bist dabei“ oder „Warteliste (Platz X)“.";
+        knopf("Veröffentlichen und Mails senden", BTN_PRIMARY, () =>
+          aktion("/publish", {}, (r) => `Veröffentlicht: ${r.confirmed} dabei, ${r.waitlist} auf der Warteliste. Die Mails gehen jetzt raus.`, `Ergebnis veröffentlichen und ${e.counts.confirmed + e.counts.waitlist} Mails senden? Das lässt sich nicht zurücknehmen.`),
+        );
+        knopf("Losung zurücksetzen", BTN_SECONDARY, () =>
+          aktion("/reset-draw", {}, () => "Losung zurückgesetzt. Alle sind wieder im Lostopf.", "Losung verwerfen? Alle kommen zurück in den Lostopf, du kannst danach neu losen."),
+        );
+      } else {
+        hinweisText = "Ergebnis veröffentlicht. Sagt jemand ab, rückt die Warteliste automatisch nach und bekommt eine Mail. Kurz vor dem Event zusätzlich per WhatsApp Bescheid geben.";
+      }
+    }
+    if (e.phase === "published" || e.mode === "first_come") {
+      knopf("Freie Plätze auffüllen", BTN_SECONDARY, () =>
+        aktion("/fill", {}, (r) => (r.promoted ? `${r.promoted} Person(en) nachgerückt, Mails gehen raus.` : "Keine freien Plätze oder Warteliste leer.")),
+      );
+    }
+    const csv = node("a", BTN_SECONDARY, "CSV herunterladen") as HTMLAnchorElement;
+    csv.href = `/api/events/admin/events/${encodeURIComponent(e.id)}/export.csv`;
+    knoepfe.push(csv);
+    knopf("Testmail an mich", BTN_SECONDARY, () => aktion("/test-mail", {}, (r) => `Testmail an ${r.to} ist unterwegs.`));
+    el("[data-hinweis-aktion]").textContent = hinweisText;
+    box.replaceChildren(...knoepfe);
+  }
+
+  function zeigeMails(d: Detail) {
+    const m = d.mails;
+    el("[data-mails]").textContent = `${m.sent} verschickt, ${m.pending} in Warteschlange, ${m.failed} fehlgeschlagen${m.skipped ? `, ${m.skipped} übersprungen (Status hatte sich geändert)` : ""}.`;
+    const ziel = el("[data-mail-fehler]");
+    ziel.replaceChildren();
+    if (d.failedMails.length) {
+      const box = node("div", "rounded-sm border border-border border-l-4 border-l-warning bg-white px-6 py-4 text-base leading-6");
+      box.setAttribute("role", "alert");
+      box.append(node("p", "font-semibold", "Warnung: Diese Mails sind nach 5 Versuchen nicht rausgegangen."));
+      const ul = node("ul", "mt-2 list-disc pl-5");
+      d.failedMails.forEach((f) => ul.append(node("li", "", `${f.recipient} (${f.template}): ${f.last_error ?? "unbekannter Fehler"}`)));
+      box.append(ul);
+      const b = node("button", `${BTN_SECONDARY} mt-4`, "Fehlgeschlagene erneut senden");
+      b.type = "button";
+      b.addEventListener("click", () => aktion("/retry-mails", {}, (r) => `${r.retried} Mail(s) werden erneut gesendet.`));
+      box.append(b);
+      ziel.append(box);
+    }
+  }
+
+  function zeilenAktionen(r: Reg, e: Summary): HTMLElement {
+    const td = node("td", "min-w-[15rem] px-4 py-3 align-top");
+    const wrap = node("div", "flex flex-wrap gap-2");
+    const name = `${r.first_name} ${r.last_name}`;
+    const add = (text: string, action: string, frage?: string, extra?: () => Record<string, unknown> | null) => {
+      const b = node("button", BTN_ROW, text);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        const body = extra ? extra() : {};
+        if (body === null) return;
+        aktion(`/registrations/${r.id}`, { action, ...body }, () => `${name}: ${text} – erledigt.`, frage);
+      });
+      wrap.append(b);
+    };
+    const vorLosung = e.mode === "lottery" && ["upcoming", "registration", "closed"].includes(e.phase);
+    const live = e.mode === "first_come" || e.phase === "published";
+    if (r.status === "registered" && vorLosung) add(r.seeded ? "Nicht mehr setzen" : "Setzen", r.seeded ? "unseed" : "seed");
+    if (r.status === "waitlist" && live) add("Bestätigen", "confirm", `${name} fest aufnehmen, auch wenn alle Plätze belegt sind? ${name} bekommt eine Mail „Du bist nachgerückt“.`);
+    if (["registered", "confirmed", "waitlist"].includes(r.status)) {
+      add("Abmelden", "cancel", `${name} abmelden? ${name} bekommt eine Bestätigung per Mail.${r.status === "confirmed" && live ? " Die Warteliste rückt nach." : ""}`);
+      add("Ausschließen", "exclude", `${name} ausschließen (z. B. kein Mitglied)? Es geht keine Mail raus.${r.status === "confirmed" && live ? " Die Warteliste rückt nach." : ""}`);
+    } else {
+      add("Wieder aufnehmen", "reinstate", `${name} wieder aufnehmen? ${vorLosung ? "Die Person kommt zurück in den Lostopf." : "Die Person kommt ans Ende der Warteliste."}`);
+    }
+    add("Notiz", "note", undefined, () => {
+      const text = prompt(`Admin-Notiz für ${name} (leer = löschen):`, r.admin_note ?? "");
+      return text === null ? null : { note: text };
+    });
+    td.append(wrap);
+    return td;
+  }
+
+  function zeigeListe() {
+    if (!detail) return;
+    const e = detail.event;
+    const suche = el<HTMLInputElement>("#suche").value.trim().toLowerCase();
+    const filter = el<HTMLSelectElement>("#filter").value;
+    const liste = detail.registrations.filter((r) => {
+      if (filter === "seeded" ? !(r.seeded && r.status === "registered") : filter && r.status !== filter) return false;
+      return !suche || `${r.first_name} ${r.last_name} ${r.email}`.toLowerCase().includes(suche);
+    });
+    el("[data-treffer]").textContent = `${liste.length} von ${detail.registrations.length} Anmeldungen`;
+    const zeilen = liste.map((r, i) => {
+      const inaktiv = r.status === "cancelled" || r.status === "excluded";
+      const tr = node("tr", `${i % 2 ? "bg-primary-tint" : "bg-white"} ${inaktiv ? "text-text-muted" : ""}`);
+      // Nr.: Rang aus der Losung bzw. Anmeldung, Warteliste als W1, W2 …; Abgemeldete ohne Nummer
+      const nr = r.status === "waitlist" ? `W${r.waitlistPosition}` : r.rank && !inaktiv ? String(r.rank) : "–";
+      tr.append(node("td", "px-4 py-3 align-top whitespace-nowrap", nr));
+      const nameTd = node("td", "min-w-[13rem] px-4 py-3 align-top");
+      const mail = node("a", "break-all text-primary-dark underline hover:no-underline", r.email) as HTMLAnchorElement;
+      mail.href = `mailto:${r.email}`;
+      nameTd.append(
+        node("p", "font-semibold", `${r.first_name} ${r.last_name}`),
+        mail,
+        node("p", "whitespace-nowrap", r.phone),
+        node("p", "text-text-muted", `angemeldet ${formatBerlin(r.created_at)}`),
+      );
+      tr.append(nameTd);
+      const statusTd = node("td", "px-4 py-3 align-top");
+      const badges = node("div", "flex flex-wrap gap-1");
+      badges.append(node("span", "rounded-sm bg-primary-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-primary-dark", STATUS_LABEL[r.status] ?? r.status));
+      if (r.seeded) badges.append(node("span", "rounded-sm bg-primary-tint px-3 py-1 text-sm font-semibold whitespace-nowrap text-primary-dark", "Gesetzt"));
+      statusTd.append(badges);
+      tr.append(statusTd);
+      const levelTd = node("td", "px-4 py-3 align-top whitespace-nowrap");
+      levelTd.append(node("p", "font-semibold", r.level === null ? "–" : String(r.level).replace(".", ",")), node("p", "text-text-muted", r.gender ?? "–"));
+      tr.append(levelTd);
+      const notizen = node("td", "max-w-[16rem] px-4 py-3 align-top");
+      if (r.note) notizen.append(node("p", "", r.note));
+      if (r.admin_note) notizen.append(node("p", "mt-1 font-semibold", `Admin: ${r.admin_note}`));
+      if (!r.photo_consent) notizen.append(node("p", "mt-1 text-text-muted", "keine Fotos"));
+      tr.append(notizen);
+      tr.append(zeilenAktionen(r, e));
+      return tr;
+    });
+    el("[data-zeilen]").replaceChildren(...zeilen);
+  }
+
+  async function laden() {
+    if (!eventId) {
+      const liste = await api<{ actor: string; events: Summary[] }>("/admin/events");
+      if (!liste.ok) return ladefehler(liste);
+      if (liste.events.length === 0) {
+        el("[data-wer]").textContent = "Es gibt noch keine Events.";
+        return;
+      }
+      const auswahl = el<HTMLSelectElement>("#event-auswahl");
+      auswahl.replaceChildren(...liste.events.map((e) => Object.assign(node("option", "", `${e.name} (${PHASE_LABEL[e.phase]})`), { value: e.id })));
+      el("[data-auswahl-feld]").hidden = liste.events.length < 2;
+      eventId = liste.events[0]!.id;
+    }
+    const r = await api<Detail>(`/admin/events/${encodeURIComponent(eventId)}`);
+    if (!r.ok) return ladefehler(r);
+    detail = r;
+    el<HTMLSelectElement>("#event-auswahl").value = eventId;
+    el("[data-wer]").textContent = `Angemeldet als ${r.actor}. Änderungen werden mit deiner Adresse protokolliert.`;
+    el("[data-inhalt]").hidden = false;
+    zeigeKopf(r);
+    zeigeAktionen(r);
+    zeigeMails(r);
+    zeigeListe();
+  }
+
+  el<HTMLSelectElement>("#event-auswahl").addEventListener("change", (ev) => {
+    eventId = (ev.target as HTMLSelectElement).value;
+    history.replaceState(null, "", `?event=${encodeURIComponent(eventId)}`);
+    el("[data-meldung]").replaceChildren();
+    laden();
+  });
+  el("#suche").addEventListener("input", zeigeListe);
+  el("#filter").addEventListener("change", zeigeListe);
+
+  laden();
+</script>
