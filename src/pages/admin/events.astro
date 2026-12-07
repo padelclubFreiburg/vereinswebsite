@@ -344,7 +344,6 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
       const notizen = node("td", "max-w-[16rem] px-4 py-3 align-top");
       if (r.note) notizen.append(node("p", "", r.note));
       if (r.admin_note) notizen.append(node("p", "mt-1 font-semibold", `Admin: ${r.admin_note}`));
-      if (!r.photo_consent) notizen.append(node("p", "mt-1 text-text-muted", "keine Fotos"));
       tr.append(notizen);
       tr.append(zeilenAktionen(r, e));
       return tr;

@@ -17,9 +17,7 @@ export const winterAmericano2026: EventConfig = {
     date: "Samstag, 19.12.2026",
     schedule: "Check-in ab 9:30 Uhr · Spielzeit 10:00–13:00 Uhr · Siegerehrung und Ausklang ab 13:00 Uhr",
     location: "Padel2Leon, Kenzingen",
-    format:
-      "Gespielt wird in festen Gruppen nach Niveau: 5 Matches à 12 Minuten mit wechselnden Partner:innen. Deine Gruppe erfährst du vor dem Turnier.",
-    bring: "Schläger, Padel- oder Hallenschuhe und warme Kleidung für die Pausen",
+    format: "Gespielt wird in festen Gruppen nach Niveau: 5 Matches à 12 Minuten mit wechselnden Partner:innen.",
     contact: "Fabio oder Dino in der WhatsApp-Community",
     resultDate: "am Samstag, 12.12.",
   },
