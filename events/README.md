@@ -78,7 +78,7 @@ Zeitpunkte (Anmeldeschluss, Fristen) lassen sich lokal mit dem Header `X-Test-No
 | --- | --- |
 | `GET /api/events/health` | Version und Events |
 | `GET /api/events/:id/status` | Phase, offen, Zahl der Anmeldungen (Zähler auf der Seite) |
-| `POST /api/events/:id/register` | Anmeldung (JSON: `firstName, lastName, email, phone, gender, level, note, photoConsent, cancellationPromise, privacy, website`) |
+| `POST /api/events/:id/register` | Anmeldung (JSON: `firstName, lastName, email, phone, gender, level, note, cancellationPromise, privacy, website`; optional `photoConsent`, wird gespeichert, aber im Admin und in der CSV derzeit nicht angezeigt, weil das Winter-Americano keine Foto-Einwilligung abfragt) |
 | `GET /api/events/registration?t=…` | Abmeldeseite: Event, Vorname, Status, ob Abmelden geht |
 | `POST /api/events/cancel` | Abmelden (`{ token }`) |
 
@@ -119,7 +119,7 @@ Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafü
 
 ## Datenschutz
 
-- Gespeichert werden Name, E-Mail, Mobilnummer, Geschlecht, Playtomic-Level, Anmerkung und Foto-Einverständnis, in der EU-Jurisdiktion von D1. Mails laufen über Cloudflare Email Sending. Beides muss in der Datenschutzerklärung stehen (offen, siehe CLAUDE.md).
+- Gespeichert werden Name, E-Mail, Mobilnummer, Geschlecht, Playtomic-Level und Anmerkung, in der EU-Jurisdiktion von D1. Mails laufen über Cloudflare Email Sending. Beides muss in der Datenschutzerklärung stehen (offen, siehe CLAUDE.md).
 - Lokal und in Tests stehen nur erfundene Daten, im Repo keine Personendaten.
 - **Löschen nach dem Event** (Vorschlag: drei Monate danach) in der D1-Konsole:
   `DELETE FROM mail_outbox WHERE event_id = '…'; DELETE FROM audit_log WHERE event_id = '…'; DELETE FROM registration WHERE event_id = '…';`

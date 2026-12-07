@@ -22,7 +22,7 @@ const eckdaten = [
   { label: "Datum", zahl: "19.12.", text: "Samstag" },
   { label: "Plätze", zahl: String(PLAETZE), text: "werden ausgelost" },
   { label: "Matches", zahl: "5", text: "à 12 Minuten" },
-  { label: "Kosten", zahl: "0 €", text: "für Mitglieder" },
+  { label: "Kosten", zahl: "0 €", text: "Teilnahme kostenlos" },
 ];
 
 const ablauf = [
@@ -46,7 +46,7 @@ const stark = "font-semibold text-neutraldark";
 
 <Layout
   title="Winter-Americano – Anmeldung"
-  description="Winter-Americano für Mitglieder des Padel Club Freiburg e.V. am 19.12.2026 bei Padel2Leon in Kenzingen. Kostenlos, 36 Plätze, per Los vergeben."
+  description="Winter-Americano nur für Mitglieder des Padel Club Freiburg e.V. am 19.12.2026 bei Padel2Leon in Kenzingen. Kostenlos (0 €), 36 Plätze, per Los vergeben."
   noindex>
   <section
     class="on-dark relative overflow-hidden bg-neutraldark py-16 text-white lg:py-24"
@@ -59,7 +59,8 @@ const stark = "font-semibold text-neutraldark";
       <h1 id="titel" class="type-hero mt-4">Winter-<br />Americano</h1>
       <p class="mt-6 max-w-[35rem] text-lg leading-7 text-border">
         Zum Jahresabschluss stehen wir noch einmal gemeinsam auf dem Court: drei Stunden Padel mit wechselnden
-        Partner:innen, danach Siegerehrung und Ausklang.
+        Partner:innen, danach Siegerehrung und Ausklang. Mitspielen dürfen nur Vereinsmitglieder, die Teilnahme
+        kostet 0 €.
       </p>
       <p class="mt-4 max-w-[35rem] text-lg leading-7 text-border">
         Melde dich bis <strong class="font-semibold text-white">{ANMELDESCHLUSS}</strong> an. Die Plätze werden
@@ -130,12 +131,11 @@ const stark = "font-semibold text-neutraldark";
           </li>
           <li>
             Wir spielen in <strong class={stark}>festen Gruppen nach Niveau</strong>. Wir teilen dich anhand deines
-            Playtomic-Levels ein und schicken dir deine Gruppe vor dem Turnier.
+            Playtomic-Levels ein.
           </li>
           <li>
             Du spielst <strong class={stark}>5 Matches à 12 Minuten</strong>. Gezählt werden deine gewonnenen Punkte.
           </li>
-          <li>Bring Schläger, Padel- oder Hallenschuhe und warme Kleidung für die Pausen mit.</li>
         </ul>
       </div>
       <div>
@@ -166,7 +166,10 @@ const stark = "font-semibold text-neutraldark";
     <Container>
       <div class="max-w-[52rem]">
         <h2 id="anmeldung-titel" class="type-h2">Anmeldung</h2>
-        <p class="type-body mt-3">Anmeldeschluss: {ANMELDESCHLUSS}. Die Plätze verlosen wir am {LOSUNG}</p>
+        <p class="type-body mt-3">
+          Mitspielen dürfen nur Mitglieder des Padel Club Freiburg e.V., die Teilnahme ist kostenlos.
+          Anmeldeschluss: {ANMELDESCHLUSS}. Die Plätze verlosen wir am {LOSUNG}
+        </p>
 
         <div class="mt-6 flex items-center gap-6 rounded-lg border border-border bg-neutrallight px-6 py-4" data-zaehler hidden>
           <p class="type-big-number min-w-16 text-center" data-zaehler-zahl>–</p>
@@ -244,15 +247,6 @@ const stark = "font-semibold text-neutraldark";
                   <span>Wenn ich nicht kommen kann, melde ich mich rechtzeitig ab, damit jemand von der Warteliste nachrücken kann.</span>
                 </label>
                 <p id="cancellationPromise-fehler" class={fehler} data-error hidden></p>
-              </div>
-              <div data-field="photoConsent">
-                <label class={check}>
-                  <input type="checkbox" name="photoConsent" class={checkbox} />
-                  <span>
-                    Der Verein darf Fotos vom Event, auf denen ich zu sehen bin, auf seinen Kanälen zeigen.
-                    <span class="text-text-muted">(optional)</span>
-                  </span>
-                </label>
               </div>
               <div data-field="privacy">
                 <label class={check}>
@@ -348,7 +342,6 @@ const stark = "font-semibold text-neutraldark";
       gender: wert("gender"),
       level: wert("level").replace(",", "."),
       note: wert("note"),
-      photoConsent: an("photoConsent"),
       cancellationPromise: an("cancellationPromise"),
       privacy: an("privacy"),
       website: (form.elements.namedItem("website") as HTMLInputElement).value,

@@ -51,9 +51,9 @@
         "MAIL_FROM": "info@padelclub-freiburg.de",
         "MAIL_FROM_NAME": "Padel Club Freiburg",
         // Cloudflare Access (Zero Trust) für /admin/events und /api/events/admin/*:
-        // Team-Domain und Application Audience (AUD) aus dem Dashboard, beides kein Secret.
-        "ACCESS_TEAM_DOMAIN": "",
-        "ACCESS_AUD": "",
+        // Team-Domain und Application Audience (AUD) der Anwendung aus dem Dashboard, beides kein Secret.
+        "ACCESS_TEAM_DOMAIN": "dawn-meadow-1268.cloudflareaccess.com",
+        "ACCESS_AUD": "cfe5b4bc0afcb88fd148cfe49d535eb059607fa3553f60a9fabb87f978bd66ae",
       },
       "ratelimits": [{ "name": "REGISTER_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }],
       "triggers": { "crons": ["*/5 * * * *"] },

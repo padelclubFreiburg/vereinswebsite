@@ -14,7 +14,6 @@ const COLUMNS: [key: string, label: string, format?: (v: unknown) => string][] =
   ["gender", "Geschlecht"],
   ["level", "Playtomic-Level", (v) => (v === null || v === undefined ? "" : String(v).replace(".", ","))],
   ["note", "Anmerkung"],
-  ["photo_consent", "Fotos OK", (v) => (v === 1 ? "ja" : "nein")],
   ["admin_note", "Admin-Notiz"],
   ["created_at", "Angemeldet (UTC)"],
   ["status_changed_at", "Status geändert (UTC)"],
