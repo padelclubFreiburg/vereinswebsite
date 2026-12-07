@@ -2,7 +2,8 @@
 // Datenschutzerklärung (Sie-Form, siehe CLAUDE.md). Bei neuen Diensten, Formularen oder Speicherfristen
 // mitpflegen und den Stand unten anpassen. Die Liga-Plattform hat einen eigenen, ergänzenden Hinweis
 // (liga.padelclub-freiburg.de/datenschutz); die Speicherfristen der Event-Anmeldungen setzt der Worker
-// pcf-events automatisch um (events/src/retention.ts).
+// pcf-events automatisch um (events/src/retention.ts), die der Turnier-App (Repo Americano-App) deren
+// Worker pcf-americano (src/worker/retention.ts, 5 Jahre nach dem Turniertag).
 import Layout from "@/layouts/Layout.astro";
 import Container from "@/components/container.astro";
 import Sectionhead from "@/components/sectionhead.astro";
@@ -137,6 +138,29 @@ const link = "text-primary-dark underline hover:no-underline";
         Protokolle über den Versand der E-Mails löschen wir nach 90 Tagen.
       </p>
 
+      <h3 class={h3}>Durchführung der Turniere (Turnier-App)</h3>
+      <p class="type-body">
+        Am Turniertag nutzen wir unsere Turnier-App unter turnier.padelclub-freiburg.de. Dafür übernimmt das
+        Organisationsteam aus Ihrer Anmeldung Vor- und Nachname, Geschlecht und Playtomic-Level, nicht aber E-Mail-Adresse
+        und Mobilnummer. In der App entstehen dazu die Gruppeneinteilung, der Spielplan (Partner:innen, Gegner:innen,
+        Court und Uhrzeit), die Ergebnisse, die Rangliste und ein Protokoll, wer wann ein Ergebnis eingetragen oder
+        geändert hat. Ergebnisse trägt das Organisationsteam oder eine von ihm beauftragte Person über einen geschützten
+        Zugang (Link mit PIN) ein. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Teilnahme an der Veranstaltung), für
+        das Protokoll Art. 6 Abs. 1 lit. f DSGVO (Nachvollziehbarkeit der Wertung).
+      </p>
+      <p class="type-body">
+        Für die Teilnehmenden kann das Organisationsteam am Turniertag eine Live-Ansicht freischalten, die über einen nicht
+        öffentlich verlinkten Link (z. B. als QR-Code vor Ort) erreichbar ist. Sie zeigt Namen, Spielplan, Ergebnisse und
+        Rangliste, aber weder Playtomic-Level noch Geschlecht, und wird von Suchmaschinen nicht erfasst. Danach schaltet
+        das Organisationsteam sie wieder ab. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse
+        ist ein transparenter, reibungsloser Turnierablauf. Sie können der Anzeige Ihres Namens jederzeit beim
+        Organisationsteam widersprechen.
+      </p>
+      <p class="type-body">
+        Die Daten der Turnier-App liegen ebenfalls bei Cloudflare (D1, Speicherort in der EU; Angaben aus Abschnitt 2)
+        und werden fünf Jahre nach dem Turniertag automatisch gelöscht.
+      </p>
+
       <h2 class={h2}>6. Veranstaltungen mit Teilnahmegebühr</h2>
       <p class="type-body">
         Kostet eine Veranstaltung eine Gebühr (wie das Americano-Turnier und die One-Point-Challenge im Juli 2026),
@@ -211,7 +235,8 @@ const link = "text-primary-dark underline hover:no-underline";
         Diese Website verwendet keine Cookies zu Analyse- oder Marketingzwecken. Es werden ausschließlich technisch
         notwendige Cookies eingesetzt: Cloudflare kann Cookies zum Schutz vor Bots und Angriffen setzen, und im
         geschützten Verwaltungsbereich setzt Cloudflare Access ein Cookie, das die Anmeldung des Organisationsteams
-        speichert. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, für die damit verbundene Verarbeitung Art. 6 Abs. 1 lit. f
+        speichert. In der Turnier-App (Abschnitt 5) speichert ein Cookie für 24 Stunden die Anmeldung des Geräts, mit
+        dem Ergebnisse eingetragen werden. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, für die damit verbundene Verarbeitung Art. 6 Abs. 1 lit. f
         DSGVO.
       </p>
 

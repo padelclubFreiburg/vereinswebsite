@@ -84,6 +84,21 @@ Zeitpunkte (Anmeldeschluss, Fristen) lassen sich lokal mit dem Header `X-Test-No
 
 Admin (Cloudflare Access): `GET /api/events/admin/events`, `GET /api/events/admin/events/:id`, `POST …/:id/registrations/:rid` (`action`: `seed`, `unseed`, `exclude`, `cancel`, `reinstate`, `confirm`, `note`), `POST …/:id/draw | reset-draw | publish | fill | test-mail | retry-mails`, `GET …/:id/export.csv`.
 
+### RPC für andere Worker
+
+`src/rpc.ts` exportiert die Klasse `EventsRpc` (`WorkerEntrypoint`). Andere Worker im Vereinskonto binden sie per Service Binding, z. B. die Turnier-App `pcf-americano` (Repo `padelclubFreiburg/Americano-App`):
+
+```jsonc
+"services": [{ "binding": "EVENTS", "service": "pcf-events", "entrypoint": "EventsRpc" }]
+```
+
+| Methode | Ergebnis |
+| --- | --- |
+| `listEvents()` | alle Events: `id`, `name`, `date` (Text), `mode`, `capacity`, Zahl der Anmeldungen je Status |
+| `listParticipants(eventId)` | alle Anmeldungen des Events (jeder Status), sortiert nach Rang: `registrationId`, `firstName`, `lastName`, `gender`, `level`, `status`, `rank`, `seeded` |
+
+Nicht öffentlich erreichbar und ohne Token. Übergeben werden **keine** E-Mail-Adressen, Telefonnummern, Notizen oder Abmelde-Tokens (`src/rpc-data.ts`, Test in `test/unit.test.ts`). Nur lesen. Ändert sich der Vertrag, `Americano-App/src/shared/events.ts` mitziehen; neue Felder nur ergänzen, nichts umbenennen.
+
 Fehler kommen als `{ ok: false, error, fields? }` mit verständlicher Meldung in Du-Form. Schreibende Anfragen müssen von der eigenen Website kommen (Origin-Prüfung), Anmeldungen sind auf 10 pro Minute und IP begrenzt, ein verstecktes Feld `website` fängt Bots ab.
 
 ## Dateien
@@ -98,6 +113,7 @@ src/domain/                 reine Logik: Phasen, Losung, Prüfung der Eingaben
 src/config/                 Events (eine Datei je Event), events.ts (Liste), dev-events.ts (nur lokal)
 src/mail/                   Vorlagen, Provider (Email Sending / Konsole), Outbox mit Wiederholung
 src/admin/access.ts         Prüfung des Cloudflare-Access-Tokens
+src/rpc.ts, src/rpc-data.ts RPC-Schnittstelle EventsRpc für die Turnier-App (nur lesen, ohne Kontaktdaten)
 src/retention.ts            Speicherfristen (täglicher Cron)
 test/                       Unit-Tests (vitest) und API-Integrationstest
 ```
@@ -116,7 +132,7 @@ Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafü
 
 - **Bezahlung (Stripe):** neuer Status `payment_pending` (Migration: SQLite kann die CHECK-Regel nicht ändern, die Tabelle muss neu angelegt und umkopiert werden), Spalten für Betrag und Stripe-Sitzung. Bei der Anmeldung eine Stripe-Checkout-Session anlegen; ein Webhook (`POST /api/events/stripe-webhook`, Secret als Worker-Secret) setzt nach der Zahlung den Status und legt die Mail in die Outbox. Vorlage: PCF Liga, `app/src/server/payment/` (Provider, Checkout, Webhook) und ADR 0020 dort.
 - **Mitgliederprüfung (easyVerein):** Vorlage in der PCF Liga, `app/src/server/membership/easyverein.ts` und ADR 0021 dort. Die alte Pages Function dafür ist entfernt (Git-Verlauf vor dem Commit „Alte Eventseiten entfernt“).
-- **Turnier-App:** Ein anderer Worker im Vereinskonto kann dieselbe D1 binden (gleiche `database_id`) und z. B. `SELECT first_name, last_name, gender, level FROM registration WHERE event_id = ? AND status = 'confirmed'` lesen. Nur lesen; geschrieben wird nur über diesen Worker.
+- **Turnier-App:** liest die Anmeldungen über die RPC-Schnittstelle (Abschnitt „RPC für andere Worker“), nicht über die D1 direkt.
 
 ## Datenschutz
 
