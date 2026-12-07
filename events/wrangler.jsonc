@@ -13,8 +13,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // Cron nur für den Mailversand: holt Mails nach, die beim ersten Versuch nicht rausgingen.
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // Cron: alle 5 Minuten Mailversand (holt Mails nach, die beim ersten Versuch nicht rausgingen),
+  // täglich 2:30 UTC Speicherfristen (src/retention.ts).
+  "triggers": { "crons": ["*/5 * * * *", "30 2 * * *"] },
   "vars": {
     "ENVIRONMENT": "development",
     // Lokal läuft die Website über den Astro-Dev-Server (Proxy auf diesen Worker).
@@ -56,7 +57,7 @@
         "ACCESS_AUD": "cfe5b4bc0afcb88fd148cfe49d535eb059607fa3553f60a9fabb87f978bd66ae",
       },
       "ratelimits": [{ "name": "REGISTER_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }],
-      "triggers": { "crons": ["*/5 * * * *"] },
+      "triggers": { "crons": ["*/5 * * * *", "30 2 * * *"] },
       // Cloudflare Email Sending (wie bei der Liga, ADR 0004 dort): nur dieser Absender ist erlaubt.
       "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["info@padelclub-freiburg.de"] }],
       "d1_databases": [

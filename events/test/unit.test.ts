@@ -11,6 +11,7 @@ import { toCsv } from "../src/lib/csv";
 import { randomInt, randomToken, shuffle } from "../src/lib/crypto";
 import { AppError } from "../src/lib/errors";
 import { renderMail, type Template } from "../src/mail/templates";
+import { retentionCutoffs } from "../src/retention";
 
 describe("Konfiguration", () => {
   it("alle Events (auch Test-Events) sind gültig", () => {
@@ -226,5 +227,16 @@ describe("Cloudflare Access", () => {
   });
   it("lokal ohne Access: Entwicklungszugang", async () => {
     expect(await requireAdmin(req(), env({ ENVIRONMENT: "development", ACCESS_AUD: "" }), now)).toBe("dev@localhost");
+  });
+});
+
+describe("Speicherfristen", () => {
+  it("Anmeldungen nach 5 Jahren, Mails nach 90 Tagen", () => {
+    const c = retentionCutoffs(new Date("2026-12-07T02:30:00.000Z"));
+    expect(c.registrations.toISOString()).toBe("2021-12-07T02:30:00.000Z");
+    expect(c.mails.toISOString()).toBe("2026-09-08T02:30:00.000Z");
+  });
+  it("29. Februar: Stichtag fällt auf den 1. März", () => {
+    expect(retentionCutoffs(new Date("2028-02-29T12:00:00.000Z")).registrations.toISOString()).toBe("2023-03-01T12:00:00.000Z");
   });
 });

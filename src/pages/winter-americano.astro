@@ -6,9 +6,13 @@
 // Event, Plätze und Fristen stehen in events/src/config/winter-americano-2026.ts; Änderungen dort hier mitpflegen.
 import Layout from "@/layouts/Layout.astro";
 import Container from "@/components/container.astro";
-import CourtLines from "@/components/court-lines.astro";
 import Link from "@/components/ui/link.astro";
 import Button from "@/components/ui/button.astro";
+import { Icon } from "astro-icon/components";
+import WeihnachtsMotiv from "@/components/winter/weihnachts-motiv.astro";
+import Schneefall from "@/components/winter/schneefall.astro";
+import Lichterkette from "@/components/winter/lichterkette.astro";
+import { flockenPfad } from "@/components/winter/flocke";
 
 const EVENT_ID = "winter-americano-2026";
 const PLAETZE = 36;
@@ -19,10 +23,10 @@ const ABMELDEFRIST = "Do, 17.12.";
 const badges = ["Nur für Mitglieder", "Kostenlos", `${PLAETZE} Plätze`, "Plätze per Los"];
 
 const eckdaten = [
-  { label: "Datum", zahl: "19.12.", text: "Samstag" },
-  { label: "Plätze", zahl: String(PLAETZE), text: "werden ausgelost" },
-  { label: "Matches", zahl: "5", text: "à 12 Minuten" },
-  { label: "Kosten", zahl: "0 €", text: "Teilnahme kostenlos" },
+  { label: "Datum", zahl: "19.12.", text: "Samstag", icon: "lucide:calendar-days" },
+  { label: "Plätze", zahl: String(PLAETZE), text: "werden ausgelost", icon: "lucide:users" },
+  { label: "Matches", zahl: "5", text: "à 12 Minuten", icon: "lucide:timer" },
+  { label: "Kosten", zahl: "0 €", text: "Teilnahme kostenlos", icon: "lucide:gift" },
 ];
 
 const ablauf = [
@@ -49,18 +53,24 @@ const stark = "font-semibold text-neutraldark";
   description="Winter-Americano nur für Mitglieder des Padel Club Freiburg e.V. am 19.12.2026 bei Padel2Leon in Kenzingen. Kostenlos (0 €), 36 Plätze, per Los vergeben."
   noindex>
   <section
-    class="on-dark relative overflow-hidden bg-neutraldark py-16 text-white lg:py-24"
+    class="on-dark relative overflow-hidden bg-neutraldark pt-16 pb-28 text-white lg:pt-24 lg:pb-32"
     aria-labelledby="titel">
-    <CourtLines
-      class="pointer-events-none absolute top-[30%] -right-36 w-[23.75rem] max-w-none -translate-y-1/2 sm:top-1/2 sm:-right-16 sm:w-[35rem]"
+    <!-- Weihnachtlich statt der Spielfeldlinien: Schneefall, Kugeln mit Padelball, Lichterkette (components/winter) -->
+    <Schneefall />
+    <WeihnachtsMotiv
+      class="pointer-events-none absolute top-0 -right-28 w-[22rem] max-w-none opacity-50 sm:-right-8 sm:w-[26rem] sm:opacity-100 lg:right-[max(1.5rem,calc((100vw-70rem)/2))] lg:w-[30rem]"
     />
+    <Lichterkette class="pointer-events-none absolute inset-x-0 bottom-0" />
     <Container class="relative">
-      <p class="text-base leading-6 font-semibold text-primary">Jahresabschluss für Mitglieder · Sa, 19.12.2026</p>
+      <p class="text-base leading-6 font-semibold text-primary">
+        <Icon name="lucide:snowflake" class="icon-stroke mr-1.5 inline-block size-5 align-[-0.25em]" aria-hidden="true" />
+        Jahresabschluss für Mitglieder · Sa, 19.12.2026
+      </p>
       <h1 id="titel" class="type-hero mt-4">Winter-<br />Americano</h1>
       <p class="mt-6 max-w-[35rem] text-lg leading-7 text-border">
         Zum Jahresabschluss stehen wir noch einmal gemeinsam auf dem Court: drei Stunden Padel mit wechselnden
         Partner:innen, danach Siegerehrung und Ausklang. Mitspielen dürfen nur Vereinsmitglieder, die Teilnahme
-        kostet 0 €.
+        kostet 0&nbsp;€.
       </p>
       <p class="mt-4 max-w-[35rem] text-lg leading-7 text-border">
         Melde dich bis <strong class="font-semibold text-white">{ANMELDESCHLUSS}</strong> an. Die Plätze werden
@@ -85,8 +95,13 @@ const stark = "font-semibold text-neutraldark";
       {
         eckdaten.map((e) => (
           <div class="rounded-lg border border-border bg-neutrallight p-6">
-            <dt class="text-base leading-6 font-semibold text-text-muted">{e.label}</dt>
-            <dd class="type-big-number mt-2">{e.zahl}</dd>
+            <dt class="flex items-start justify-between gap-3 text-base leading-6 font-semibold text-text-muted">
+              {e.label}
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary" aria-hidden="true">
+                <Icon name={e.icon} class="icon-stroke size-5 text-neutraldark" />
+              </span>
+            </dt>
+            <dd class="type-big-number -mt-2">{e.zahl}</dd>
             <dd class="mt-2 text-base leading-6 text-text-muted">{e.text}</dd>
           </div>
         ))
@@ -120,8 +135,11 @@ const stark = "font-semibold text-neutraldark";
     </div>
   </Container>
 
-  <section class="bg-primary-tint py-16 lg:py-24">
-    <Container class="grid gap-12 md:grid-cols-2 md:gap-8">
+  <section class="relative overflow-hidden bg-primary-tint py-16 lg:py-24">
+    <svg class="pointer-events-none absolute -top-12 -right-24 hidden size-64 xl:block" viewBox="0 0 200 200" fill="none" aria-hidden="true" focusable="false">
+      <path d={flockenPfad(100, 100, 92)} stroke="#cea8f0" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    </svg>
+    <Container class="relative grid gap-12 md:grid-cols-2 md:gap-8">
       <div>
         <h2 class="type-h2">So spielst du</h2>
         <ul class="type-body mt-6 list-disc space-y-3 pl-5">
@@ -271,7 +289,7 @@ const stark = "font-semibold text-neutraldark";
           <p class="font-semibold">Erfolg: Du bist im Lostopf<span data-vorname></span>!</p>
           <p class="mt-1">
             Deine Anmeldung ist eingegangen. Am {LOSUNG} losen wir die Plätze aus und schicken dir eine Mail mit dem
-            Ergebnis. Eine Bestätigung ist schon unterwegs.
+            Ergebnis. Eine Bestätigung ist schon unterwegs. Wir drücken dir die Daumen!
           </p>
           <p class="mt-2">Keine Mail da? Schau auch in deinem Spam-Ordner nach.</p>
         </div>

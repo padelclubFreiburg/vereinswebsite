@@ -62,6 +62,10 @@ src/
     cta.astro                 zwei Boxen: „Werde jetzt Mitglied!“ (dunkel, Neon-Button, Spielfeldlinien) und
                               „PCF Liga“ (Lavendel, Eckdaten im Array `ligaFakten`, Link zur Liga-Seite)
     court-lines.astro         Spielfeld-Muster (CI 6), nur auf dunklem Grund
+    winter/                   weihnachtliche Motive für dunkle Flächen (Winter-Americano): weihnachts-motiv.astro
+                              (Kugeln, eine als Neon-Padelball, Schneeflocken), schneefall.astro, lichterkette.astro,
+                              flocke.ts (Pfade für Schneeflocken und Funkelsterne). CI-Farben im Linienstil der
+                              Spielfeldlinien; Animationen stehen bei „Bewegung reduzieren“ still
     logos.astro               Partnerlogos (Array `partners`), Anker #partner
     pricing.astro             Card für eine Mitgliedschaft
     contactform.astro         Kontaktformular (Web3Forms), Feld „Worum geht's?“ mit FAQ-Vorschlägen
@@ -141,6 +145,7 @@ docs/ci-guide.md              CI-Guide (Quelle der Wahrheit für Design)
 - **Mitgliedsbeiträge:** Array `pricing` in `src/pages/mitgliedschaft.astro`. Beiträge stehen auch in der FAQ (`beitrag`) und in der Seitenbeschreibung – mitändern.
 - **Logos & Marke (`/brand`):** Logo-Dateien liegen nur in `src/assets/logos/` (Verein) und `src/assets/logos/liga/` (Liga); jede Datei dort wird automatisch unter `/brand/dateien/<name>` und im passenden ZIP ausgeliefert, Liga-SVGs zusätzlich als PNG in 500/1000/2000 px. Was auf der Seite steht (Varianten, Texte, Mindestgrößen, Farben), steht in `src/lib/marke.ts`. Verlinkt die Seite eine Datei, die es nicht gibt, bricht der Build ab. Geänderte Logo-Dateien unter gleichem Namen ablegen, dann sind Seite und ZIPs automatisch aktuell; `LIESMICH.txt` im jeweiligen Ordner mitpflegen. Farben in `marke.ts` bei Änderungen am `@theme`-Block mitpflegen. Footer-Link „Logos & Marke“, Kontaktthema `logos`.
 - **Partnerlogos:** SVG nach `src/assets/partner/`, Eintrag im Array `partners` in `src/components/logos.astro`.
+- **Datenschutzerklärung:** `src/pages/datenschutz.astro` (Sie-Form, Konstante `STAND`). Bei neuen Diensten, Formularen, Einbettungen oder Speicherfristen mitpflegen. Die Fristen der Event-Anmeldungen setzt der Worker in `events/src/retention.ts` automatisch um; beide Stellen müssen zusammenpassen. Die Liga hat einen eigenen, ergänzenden Hinweis (liga.padelclub-freiburg.de/datenschutz).
 
 ### Eventseiten und Functions
 
@@ -179,6 +184,6 @@ Ausführlich und verbindlich in [`docs/ci-guide.md`](docs/ci-guide.md). Das Wich
 - **Seite `/brand`:** umgesetzt (November 2026), ohne Abschnitt zu Partnerlogos (Regel dafür fehlt im CI-Guide, Vorstand). Druckfarben (CMYK, Pantone) sind noch nicht festgelegt. Die SVGs von Liga-Logo und horizontalem Liga-Logo haben einen um den Überhang von C und G erweiterten Bildausschnitt; im Canvas „PCF Liga – Logo-Set“ ist das noch nicht nachgezogen.
 - **FAQ-Seite `/faq`:** umgesetzt. Quelle: FAQ-PDF des Vereins, Stand September 2026 (gegendert, Überschneidungen zusammengelegt).
 - **Logos:** Die aus den PNGs nachgezeichneten SVGs sind die offiziellen Logo-Dateien des Vereins (CI-Guide 1.5), weitere Vektordateien kommen nicht. Es fehlt nur noch die einfarbige Variante in Anthrazit (CI-Guide 12).
-- **Datenschutzerklärung:** spricht nur von Links zu Instagram; die FAQ verlinkt inzwischen auch auf YouTube, ARD Mediathek und WhatsApp-Gruppen (nur Links, keine Einbettung). Bei der nächsten Überarbeitung prüfen. Außerdem fehlen dort die Event-Anmeldungen und die Dienste dahinter (Cloudflare D1 und Email Sending beim Worker `pcf-events`; Resend, Stripe, easyVerein bei den älteren Eventseiten), obwohl die Formulare auf die Datenschutzerklärung verweisen.
-- **Winter-Americano (19.12.2026):** live seit 7.12.2026 (Worker `pcf-events`, D1 `pcf-events` in der EU, Cloudflare Access für den Admin). Anmeldung bis 11.12., Losung am 12.12. Offen: Test mit echter Adresse, optional Worker-Secret `ADMIN_EMAILS`, Löschfrist der Anmeldedaten nach dem Event festlegen.
+- **Datenschutzerklärung:** überarbeitet (Dezember 2026): Event-Anmeldungen über den Worker (Cloudflare D1, Email Sending, Access), Veranstaltungen mit Gebühr (Stripe, Mitgliedsprüfung über easyVerein), Verweis auf den Liga-Hinweis, externe Links, Cookies nach TDDDG, vollständige Betroffenenrechte, Speicherfristen. Google Sheets und Resend stehen bewusst nicht mehr darin (Entscheidung Fabio: Anmeldungen laufen über D1 und Cloudflare Email Sending). Die älteren Eventseiten (`public/anmeldung.html`, `public/one-game-challenge.html` mit `functions/api/`) nutzen aber noch Google Sheets und Resend: vor einer Wiederverwendung auf den Worker umstellen oder die Datenschutzerklärung ergänzen, sonst entfernen. Vom Vorstand zu prüfen: Anbieterangaben zu Web3Forms.
+- **Winter-Americano (19.12.2026):** live seit 7.12.2026 (Worker `pcf-events`, D1 `pcf-events` in der EU, Cloudflare Access für den Admin). Anmeldung bis 11.12., Losung am 12.12. Test mit echter Adresse erfolgreich (7.12.2026). Speicherfrist 5 Jahre, automatisch gelöscht. Offen: optional Worker-Secret `ADMIN_EMAILS`.
 - **Hauptüberschrift Startseite:** ab Tablet zweizeilig; auf dem Handy dreizeilig, weil die Display-Schrift laut CI mobil mindestens 60 px groß ist (unter 390 px Breite skaliert sie leicht herunter).

@@ -1,0 +1,65 @@
+---
+// Leiser Schneefall für dunkle Flächen: kleine weiße Punkte, die ein Stück fallen und ausblenden.
+// Positionen sind fest (Pseudozufall mit festem Startwert), damit jeder Build gleich aussieht.
+// Bei „Bewegung reduzieren“ stehen die Flocken still. Die Elternfläche braucht relative + overflow-hidden.
+const ANZAHL = 34;
+let seed = 7;
+const zufall = () => {
+  seed = (seed * 9301 + 49297) % 233280;
+  return seed / 233280;
+};
+const flocken = Array.from({ length: ANZAHL }, () => ({
+  links: (zufall() * 100).toFixed(1),
+  oben: (zufall() * 92).toFixed(1),
+  groesse: (2 + zufall() * 2.5).toFixed(1),
+  deckkraft: (0.3 + zufall() * 0.45).toFixed(2),
+  dauer: (7 + zufall() * 7).toFixed(1),
+  verzoegerung: (zufall() * 14).toFixed(1),
+  drift: Math.round(zufall() * 30 - 15),
+}));
+---
+
+<div class="pointer-events-none absolute inset-0" aria-hidden="true">
+  {
+    flocken.map((f) => (
+      <span
+        class="schneeflocke"
+        style={`left:${f.links}%;top:${f.oben}%;width:${f.groesse}px;height:${f.groesse}px;--o:${f.deckkraft};--dx:${f.drift}px;animation-duration:${f.dauer}s;animation-delay:-${f.verzoegerung}s`}
+      ></span>
+    ))
+  }
+</div>
+
+<style>
+  .schneeflocke {
+    position: absolute;
+    border-radius: 9999px;
+    background: #fff;
+    opacity: 0;
+    animation-name: pcf-schnee;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes pcf-schnee {
+    0% {
+      transform: translate3d(0, -30px, 0);
+      opacity: 0;
+    }
+    15%,
+    80% {
+      opacity: var(--o);
+    }
+    100% {
+      transform: translate3d(var(--dx), 90px, 0);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .schneeflocke {
+      animation: none;
+      opacity: var(--o);
+    }
+  }
+</style>

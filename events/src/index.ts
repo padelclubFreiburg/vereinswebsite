@@ -8,6 +8,7 @@ import { EVENTS, validateEvents } from "./config/events";
 import type { Ctx, Env } from "./env";
 import { errorResponse } from "./lib/http";
 import { processOutbox } from "./mail/outbox";
+import { RETENTION_CRON, runRetention } from "./retention";
 import { route } from "./routes";
 
 // Fehler in der Event-Konfiguration fallen sofort auf (Tests und erster Aufruf), nicht erst bei der Anmeldung.
@@ -34,7 +35,15 @@ export default {
     }
   },
 
-  async scheduled(_controller, env, executionCtx): Promise<void> {
+  async scheduled(controller, env, executionCtx): Promise<void> {
+    if (controller.cron === RETENTION_CRON) {
+      executionCtx.waitUntil(
+        runRetention(env, new Date()).then((r) =>
+          console.log(`Speicherfristen: ${r.registrations} Anmeldungen, ${r.auditEntries} Protokolleinträge, ${r.mails} Mails, ${r.eventStates} Event-Zustände gelöscht`),
+        ),
+      );
+      return;
+    }
     executionCtx.waitUntil(
       processOutbox(env, new Date(), 100).then((r) => {
         if (r.sent || r.failed || r.retry) console.log(`Outbox: ${r.sent} gesendet, ${r.retry} später erneut, ${r.failed} fehlgeschlagen`);

@@ -1,136 +1,247 @@
 ---
+// Datenschutzerklärung (Sie-Form, siehe CLAUDE.md). Bei neuen Diensten, Formularen oder Speicherfristen
+// mitpflegen und den Stand unten anpassen. Die Liga-Plattform hat einen eigenen, ergänzenden Hinweis
+// (liga.padelclub-freiburg.de/datenschutz); die Speicherfristen der Event-Anmeldungen setzt der Worker
+// pcf-events automatisch um (events/src/retention.ts).
 import Layout from "@/layouts/Layout.astro";
 import Container from "@/components/container.astro";
 import Sectionhead from "@/components/sectionhead.astro";
+
+const STAND = "Dezember 2026";
+
+const h2 = "mt-6 text-2xl leading-tight font-bold tracking-tight";
+const h3 = "type-h3 mt-2";
+const liste = "type-body list-disc space-y-1 pl-5";
+const link = "text-primary-dark underline hover:no-underline";
 ---
 
-<Layout title="Datenschutz">
+<Layout title="Datenschutz" description="Datenschutzerklärung des Padel Club Freiburg e.V. für padelclub-freiburg.de">
   <Container>
     <Sectionhead>
       <Fragment slot="title">Datenschutz</Fragment>
-      <Fragment slot="desc">Hier findest du unsere Datenschutzerklärung.
-      </Fragment>
+      <Fragment slot="desc">Hier findest du unsere Datenschutzerklärung.</Fragment>
     </Sectionhead>
 
     <div class="mx-auto mt-12 flex max-w-[48rem] flex-col gap-3 wrap-anywhere">
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">Datenschutzerklärung</h2>
-        <p class="type-body">
-            Der Schutz Ihrer persönlichen Daten ist uns ein besonderes Anliegen. Wir behandeln Ihre personenbezogenen Daten
-            vertraulich und entsprechend den gesetzlichen Datenschutzvorschriften sowie dieser Datenschutzerklärung.
-        </p>
+      <h2 class={h2}>Datenschutzerklärung</h2>
+      <p class="type-body">
+        Der Schutz Ihrer persönlichen Daten ist uns ein besonderes Anliegen. Hier informieren wir Sie, welche
+        personenbezogenen Daten wir auf padelclub-freiburg.de verarbeiten, wofür, auf welcher Rechtsgrundlage und wie
+        lange. Für die Liga-Plattform gilt ergänzend deren eigener Datenschutzhinweis (Abschnitt 7).
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">1. Verantwortlicher</h2>
-        <p class="type-body">
-            Padel Club Freiburg e.V.<br>
-            Habsburger Straße 110<br>
-            79104 Freiburg im Breisgau<br>
-            Deutschland<br><br>
-            Telefon: +49 179 3934890<br>
-            E-Mail: <a href="mailto:info@padelclub-freiburg.de" class="text-primary-dark underline hover:no-underline">info@padelclub-freiburg.de</a>
-        </p>
+      <h2 class={h2}>1. Verantwortlicher</h2>
+      <p class="type-body">
+        Padel Club Freiburg e.V.<br />
+        Habsburger Straße 110<br />
+        79104 Freiburg im Breisgau<br />
+        Deutschland<br /><br />
+        Vertreten durch den Vorstand: Dino Saggiomo (Präsident), Enzio Maggiore (Vize-Präsident) und Jana Koppermann
+        (Vorstand Finanzen und Mitgliederwesen).<br /><br />
+        Telefon: +49 179 3934890<br />
+        E-Mail: <a href="mailto:info@padelclub-freiburg.de" class={link}>info@padelclub-freiburg.de</a>
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">2. Hosting und Content Delivery Network (CDN)</h2>
-        <p class="type-body">
-            Diese Website wird über das Content Delivery Network (CDN) von Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA, ausgeliefert.
-            Cloudflare speichert dabei technisch notwendige Informationen (z. B. IP-Adressen) zur Gewährleistung der Sicherheit,
-            Stabilität und Performance der Website.
-        </p>
-        <p class="type-body">
-            Die Datenverarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren
-            und effizienten Bereitstellung unserer Website). Cloudflare verwendet sogenannte EU-Standardvertragsklauseln zur
-            Sicherstellung eines angemessenen Datenschutzniveaus.
-        </p>
+      <h2 class={h2}>2. Hosting und Auslieferung der Website</h2>
+      <p class="type-body">
+        Diese Website wird über Cloudflare ausgeliefert (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107,
+        USA). Cloudflare stellt die Seiten über sein weltweites Netz bereit und schützt sie vor Angriffen und Missbrauch.
+        Dabei verarbeitet Cloudflare technisch notwendige Daten wie Ihre IP-Adresse (Abschnitt 3).
+      </p>
+      <p class="type-body">
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und zuverlässigen
+        Bereitstellung der Website). Cloudflare kann Daten in den USA verarbeiten. Die Übermittlung stützt sich auf das
+        EU-US Data Privacy Framework und die Standardvertragsklauseln der EU-Kommission. Mit Cloudflare besteht ein
+        Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">3. Zugriffsdaten / Server-Logfiles</h2>
-        <p class="type-body">
-            Beim Aufruf dieser Website werden durch den Hosting-Anbieter automatisch Informationen in sogenannten Server-Logfiles
-            erhoben und gespeichert. Dies sind insbesondere:
-        </p>
-        <p class="type-body">
-            • IP-Adresse<br>
-            • Datum und Uhrzeit der Anfrage<br>
-            • Browsertyp und Browserversion<br>
-            • Betriebssystem<br>
-            • Referrer-URL
-        </p>
-        <p class="type-body">
-            Diese Daten sind nicht bestimmten Personen zuordenbar und werden nicht mit anderen Datenquellen zusammengeführt.
-        </p>
+      <h2 class={h2}>3. Zugriffsdaten (Server-Logfiles)</h2>
+      <p class="type-body">Beim Aufruf dieser Website werden automatisch technische Daten verarbeitet, insbesondere:</p>
+      <ul class={liste}>
+        <li>IP-Adresse</li>
+        <li>Datum und Uhrzeit der Anfrage</li>
+        <li>aufgerufene Seite</li>
+        <li>Browsertyp und Browserversion, Betriebssystem</li>
+        <li>Referrer-URL (die zuvor besuchte Seite)</li>
+      </ul>
+      <p class="type-body">
+        Wir verwenden diese Daten nur, um die Website auszuliefern und ihre Sicherheit zu gewährleisten, zum Beispiel
+        zur Abwehr von Angriffen und um zu viele Anmeldeversuche von einer Adresse zu begrenzen. Wir führen sie nicht mit
+        anderen Daten zusammen und werten sie nicht aus, um Personen zu erkennen. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
+        f DSGVO. Technische Protokolle unserer Anwendungen speichern wir höchstens 90 Tage.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">4. Kontaktformular</h2>
-        <p class="type-body">
-            Wenn Sie uns über das Kontaktformular kontaktieren, werden die von Ihnen gemachten Angaben (Name, E-Mail-Adresse,
-            Nachricht) zur Bearbeitung Ihrer Anfrage verarbeitet.
-        </p>
-        <p class="type-body">
-            Der Versand der Formulardaten erfolgt über den Dienst Web3Forms. Die Daten werden per E-Mail an
-            <a href="mailto:info@padelclub-freiburg.de" class="text-primary-dark underline hover:no-underline">info@padelclub-freiburg.de</a> übermittelt und nicht dauerhaft auf der Website gespeichert.
-        </p>
-        <p class="type-body">
-            Rechtsgrundlage für die Verarbeitung ist Art. 6 Abs. 1 lit. b DSGVO (Verarbeitung zur Erfüllung einer Anfrage).
-        </p>
+      <h2 class={h2}>4. Kontaktformular</h2>
+      <p class="type-body">
+        Wenn Sie uns über das Kontaktformular kontaktieren, werden die von Ihnen gemachten Angaben (Name, E-Mail-Adresse,
+        Thema, Nachricht) zur Bearbeitung Ihrer Anfrage verarbeitet.
+      </p>
+      <p class="type-body">
+        Der Versand der Formulardaten erfolgt über den Dienst Web3Forms. Die Daten werden per E-Mail an
+        <a href="mailto:info@padelclub-freiburg.de" class={link}>info@padelclub-freiburg.de</a> übermittelt und nicht
+        dauerhaft auf der Website gespeichert.
+      </p>
+      <p class="type-body">
+        Rechtsgrundlage für die Verarbeitung ist Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage).
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">5. Cookies</h2>
-        <p class="type-body">
-            Diese Website verwendet keine Cookies zu Analyse- oder Marketingzwecken. Es werden ausschließlich technisch notwendige
-            Cookies eingesetzt, die für den sicheren und fehlerfreien Betrieb der Website erforderlich sind.
-        </p>
+      <h2 class={h2}>5. Anmeldung zu Vereinsveranstaltungen</h2>
+      <p class="type-body">
+        Für Veranstaltungen wie unsere Americano-Turniere (z. B. das Winter-Americano) können Sie sich auf dieser Website
+        anmelden.
+      </p>
+      <h3 class={h3}>Welche Daten wir verarbeiten</h3>
+      <ul class={liste}>
+        <li>Vor- und Nachname, E-Mail-Adresse, Mobilnummer</li>
+        <li>Geschlecht und Playtomic-Level (oder Ihre Selbsteinschätzung) für die Einteilung in Gruppen nach Spielstärke</li>
+        <li>freiwillig: eine Anmerkung an das Organisationsteam</li>
+        <li>
+          Zeitpunkt der Anmeldung und Ihr Status (z. B. im Lostopf, Platz, Warteliste, abgemeldet), bei einer Losung Ihr
+          Platz in der Losreihenfolge
+        </li>
+        <li>ein Protokoll, wer wann eine Anmeldung geändert hat und welche E-Mails dazu versendet wurden</li>
+      </ul>
+      <h3 class={h3}>Wofür und auf welcher Rechtsgrundlage</h3>
+      <p class="type-body">
+        Wir verarbeiten die Daten, um die Veranstaltung durchzuführen: Plätze vergeben (je nach Veranstaltung per Los
+        oder nach Reihenfolge der Anmeldung), eine Warteliste führen, Nachrückende benachrichtigen, Gruppen einteilen und
+        Sie per E-Mail informieren (Eingangsbestätigung, Ergebnis der Losung, Nachrücken, Abmeldung). Über die
+        Mobilnummer erreichen wir Sie bei kurzfristigen Änderungen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO
+        (Teilnahme an der Veranstaltung). Das Änderungsprotokoll dient der Nachvollziehbarkeit, Rechtsgrundlage ist
+        Art. 6 Abs. 1 lit. f DSGVO.
+      </p>
+      <p class="type-body">
+        Name, E-Mail-Adresse, Mobilnummer, Geschlecht und Playtomic-Level sind für die Teilnahme nötig, die Anmerkung ist
+        freiwillig.
+      </p>
+      <h3 class={h3}>Wer die Daten sieht</h3>
+      <p class="type-body">
+        Die Daten sieht nur das Organisationsteam des Vorstands in einem geschützten Verwaltungsbereich. Dazu kommt
+        Cloudflare als Dienstleister in unserem Auftrag:
+      </p>
+      <ul class={liste}>
+        <li>Speicherung in einer Datenbank (Cloudflare D1, Speicherort in der EU)</li>
+        <li>Versand der E-Mails (Cloudflare Email Sending)</li>
+        <li>
+          Schutz vor Missbrauch: Anmeldungen werden je IP-Adresse begrenzt, die IP-Adresse wird dabei nicht zu Ihrer
+          Anmeldung gespeichert
+        </li>
+        <li>Anmeldung des Organisationsteams am Verwaltungsbereich (Cloudflare Access)</li>
+      </ul>
+      <p class="type-body">Für Cloudflare gelten die Angaben zur Übermittlung und zur Auftragsverarbeitung aus Abschnitt 2.</p>
+      <h3 class={h3}>Abmelden und Speicherdauer</h3>
+      <p class="type-body">
+        Jede E-Mail zu Ihrer Anmeldung enthält einen Link, über den Sie sich bis zur Abmeldefrist selbst abmelden können.
+        Danach melden Sie sich bitte direkt beim Organisationsteam. Anmeldedaten und das zugehörige Änderungsprotokoll
+        löschen wir automatisch fünf Jahre nach der Anmeldung, also spätestens fünf Jahre nach der Veranstaltung.
+        Protokolle über den Versand der E-Mails löschen wir nach 90 Tagen.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">6. Analyse- und Tracking-Tools</h2>
-        <p class="type-body">
-            Auf dieser Website werden keine Analyse- oder Tracking-Tools eingesetzt.
-        </p>
+      <h2 class={h2}>6. Veranstaltungen mit Teilnahmegebühr</h2>
+      <p class="type-body">
+        Kostet eine Veranstaltung eine Gebühr (wie das Americano-Turnier und die One-Point-Challenge im Juli 2026),
+        läuft die Zahlung über Stripe (Stripe Payments Europe, Ltd., Irland). Kartendaten oder Bankverbindungen erhalten
+        wir nicht. Stripe verarbeitet Zahlungsdaten teilweise in eigener Verantwortung, es gilt zusätzlich die
+        Datenschutzerklärung von Stripe. Zur Anmeldung speichern wir den Zahlungsstatus, den Betrag und das Datum.
+      </p>
+      <p class="type-body">
+        Hängt die Gebühr von der Mitgliedschaft ab, verarbeiten wir Angaben zur Mitgliedschaft (ggf. die Mitgliedsnummer)
+        und prüfen bei easyVerein (Abschnitt 9), ob eine Mitgliedschaft besteht.
+      </p>
+      <p class="type-body">
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für die Aufbewahrung der Zahlungsbelege Art. 6 Abs. 1 lit. c
+        DSGVO. Zahlungsbelege bewahren wir wegen der gesetzlichen Aufbewahrungspflichten zehn Jahre auf.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">7. Soziale Medien</h2>
-        <p class="type-body">
-            Auf dieser Website sind lediglich Links zu unserem Instagram-Profil eingebunden. Beim Anklicken des Links gelten die
-            Datenschutzbestimmungen des jeweiligen Anbieters. Eine automatische Datenübertragung an Instagram findet durch den
-            bloßen Besuch unserer Website nicht statt.
-        </p>
+      <h2 class={h2}>7. PCF Liga</h2>
+      <p class="type-body">
+        Die PCF Liga läuft auf einer eigenen Plattform unter liga.padelclub-freiburg.de. Für die Daten, die dort
+        verarbeitet werden (z. B. Konto, Teams, Ergebnisse, Teilnahmegebühr), gilt ergänzend der
+        <a href="https://liga.padelclub-freiburg.de/datenschutz" class={link}>Datenschutzhinweis der PCF Liga</a>.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">8. Bilder und Medien</h2>
-        <p class="type-body">
-            Auf unserer Website werden Bilder von Vereinsmitgliedern, Mannschaftsspielern und Vereinsveranstaltungen veröffentlicht.
-            Die Veröffentlichung erfolgt auf Grundlage einer Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO, die im Rahmen des
-            Mitgliedsantrags eingeholt wird.
-        </p>
+      <h2 class={h2}>8. Bilder und Medien</h2>
+      <p class="type-body">
+        Auf unserer Website werden Bilder von Vereinsmitgliedern, Mannschaftsspielern und Vereinsveranstaltungen
+        veröffentlicht. Die Veröffentlichung erfolgt auf Grundlage einer Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO,
+        die im Rahmen des Mitgliedsantrags eingeholt wird.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">9. Mitgliederverwaltung über EasyVerein</h2>
-        <p class="type-body">
-            Zur Verwaltung unserer Mitgliederdaten nutzen wir die Software EasyVerein (Anbieter: SD Software-Design GmbH, Deutschland).
-            Im Rahmen der Mitgliedschaft werden personenbezogene Daten wie Name, Adresse, Kontaktdaten, Mitgliedsstatus und ggf. Zahlungsinformationen in diesem System verarbeitet.
-            Die Verarbeitung erfolgt zum Zweck der Mitgliederverwaltung, Beitragsorganisation und vereinsbezogenen Kommunikation auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung) 
-            sowie Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer effizienten Organisation unserer Vereinsabläufe).</br>
-            Weitere Informationen zum Datenschutz bei EasyVerein finden Sie unter: <a href="https://easyverein.com/vereinssoftware/sicherheit-und-datenschutz/" class="text-primary-dark underline hover:no-underline" target="_blank">https://easyverein.com/vereinssoftware/sicherheit-und-datenschutz/</a>
-        </p>
+      <h2 class={h2}>9. Mitgliederverwaltung über easyVerein</h2>
+      <p class="type-body">
+        Zur Verwaltung unserer Mitgliederdaten nutzen wir die Software easyVerein (Anbieter: SD Software-Design GmbH,
+        Deutschland). Im Rahmen der Mitgliedschaft werden personenbezogene Daten wie Name, Adresse, Kontaktdaten,
+        Mitgliedsstatus und ggf. Zahlungsinformationen in diesem System verarbeitet. Die Verarbeitung erfolgt zum Zweck
+        der Mitgliederverwaltung, Beitragsorganisation und vereinsbezogenen Kommunikation auf Grundlage von Art. 6 Abs. 1
+        lit. b DSGVO (Vertragserfüllung) sowie Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer effizienten
+        Organisation unserer Vereinsabläufe).
+      </p>
+      <p class="type-body">
+        Weitere Informationen zum Datenschutz bei easyVerein finden Sie unter:
+        <a href="https://easyverein.com/vereinssoftware/sicherheit-und-datenschutz/" class={link} target="_blank" rel="noopener">https://easyverein.com/vereinssoftware/sicherheit-und-datenschutz/</a>
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">10. Digitaler Mitgliedsausweis über Passcreator</h2>
-        <p class="type-body">
-            Zur Bereitstellung und Verwaltung unseres digitalen Mitgliedsausweises nutzen wir den Dienst Passcreator (Anbieter: Fobi AI Germany GmbH, Deutschland).
-            Im Rahmen der Nutzung werden personenbezogene Daten wie Name, Mitgliedsnummer, Mitgliedsstatus und ggf. weitere vereinsbezogene Informationen verarbeitet und an Passcreator übermittelt.
-            Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, da der digitale Mitgliedsausweis Bestandteil unserer Mitgliedschaft und zur Nutzung bestimmter Vereinsleistungen erforderlich ist.</br>
-            Weitere Informationen zum Datenschutz bei Passcreator finden Sie unter:</br>
-           <a href="https://www.passcreator.com/de/datenschutzerklaerung" class="text-primary-dark underline hover:no-underline" target="_blank">https://www.passcreator.com/de/datenschutzerklaerung</a>
-        </p>
+      <h2 class={h2}>10. Digitaler Mitgliedsausweis über Passcreator</h2>
+      <p class="type-body">
+        Zur Bereitstellung und Verwaltung unseres digitalen Mitgliedsausweises nutzen wir den Dienst Passcreator
+        (Anbieter: Fobi AI Germany GmbH, Deutschland). Im Rahmen der Nutzung werden personenbezogene Daten wie Name,
+        Mitgliedsnummer, Mitgliedsstatus und ggf. weitere vereinsbezogene Informationen verarbeitet und an Passcreator
+        übermittelt. Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO, da der digitale
+        Mitgliedsausweis Bestandteil unserer Mitgliedschaft und zur Nutzung bestimmter Vereinsleistungen erforderlich ist.
+      </p>
+      <p class="type-body">
+        Weitere Informationen zum Datenschutz bei Passcreator finden Sie unter:
+        <a href="https://www.passcreator.com/de/datenschutzerklaerung" class={link} target="_blank" rel="noopener">https://www.passcreator.com/de/datenschutzerklaerung</a>
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">11. Ihre Rechte</h2>
-        <p class="type-body">
-            Sie haben jederzeit das Recht auf Auskunft über Ihre gespeicherten personenbezogenen Daten, deren Herkunft und Empfänger
-            sowie den Zweck der Datenverarbeitung. Darüber hinaus haben Sie ein Recht auf Berichtigung, Sperrung oder Löschung
-            dieser Daten.
-        </p>
+      <h2 class={h2}>11. Links zu anderen Angeboten</h2>
+      <p class="type-body">
+        Unsere Seiten enthalten Links zu anderen Angeboten, zum Beispiel zu unserem Instagram-Profil, zu
+        WhatsApp-Gruppen, zu Videos auf YouTube und in der ARD Mediathek sowie zu Padel-Anlagen und Partnern. Es handelt
+        sich nur um Links, Inhalte dieser Anbieter sind nicht eingebettet. Erst wenn Sie einen Link anklicken, werden Daten
+        an den jeweiligen Anbieter übertragen, und es gelten dessen Datenschutzbestimmungen.
+      </p>
+      <p class="type-body">
+        Schriftarten laden wir von unserem eigenen Server. Inhalte von Google oder anderen Drittanbietern werden beim
+        Besuch unserer Seiten nicht nachgeladen.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">12. Widerruf Ihrer Einwilligung</h2>
-        <p class="type-body">
-            Eine bereits erteilte Einwilligung zur Datenverarbeitung können Sie jederzeit widerrufen. Dazu reicht eine formlose
-            Mitteilung per E-Mail an uns.
-        </p>
+      <h2 class={h2}>12. Cookies</h2>
+      <p class="type-body">
+        Diese Website verwendet keine Cookies zu Analyse- oder Marketingzwecken. Es werden ausschließlich technisch
+        notwendige Cookies eingesetzt: Cloudflare kann Cookies zum Schutz vor Bots und Angriffen setzen, und im
+        geschützten Verwaltungsbereich setzt Cloudflare Access ein Cookie, das die Anmeldung des Organisationsteams
+        speichert. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, für die damit verbundene Verarbeitung Art. 6 Abs. 1 lit. f
+        DSGVO.
+      </p>
 
-        <h2 class="mt-6 text-2xl leading-tight font-bold tracking-tight">13. Aktualität und Änderung dieser Datenschutzerklärung</h2>
-        <p class="type-body">
-            Diese Datenschutzerklärung ist aktuell gültig und hat den Stand Februar 2026. Wir behalten uns vor, sie anzupassen,
-            um sie an geänderte Rechtslagen oder technische Änderungen anzupassen.
-        </p>
+      <h2 class={h2}>13. Analyse- und Tracking-Tools</h2>
+      <p class="type-body">Auf dieser Website werden keine Analyse- oder Tracking-Tools eingesetzt.</p>
+
+      <h2 class={h2}>14. Ihre Rechte</h2>
+      <p class="type-body">
+        Sie haben das Recht auf Auskunft über Ihre bei uns gespeicherten Daten (Art. 15 DSGVO), auf Berichtigung (Art.
+        16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Verarbeiten
+        wir Daten auf Grundlage berechtigter Interessen, können Sie aus Gründen, die sich aus Ihrer besonderen Situation
+        ergeben, widersprechen (Art. 21 DSGVO).
+      </p>
+      <p class="type-body">
+        Wenden Sie sich dazu an <a href="mailto:info@padelclub-freiburg.de" class={link}>info@padelclub-freiburg.de</a>.
+        Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa beim Landesbeauftragten für den
+        Datenschutz und die Informationsfreiheit Baden-Württemberg.
+      </p>
+
+      <h2 class={h2}>15. Widerruf Ihrer Einwilligung</h2>
+      <p class="type-body">
+        Eine bereits erteilte Einwilligung zur Datenverarbeitung können Sie jederzeit mit Wirkung für die Zukunft
+        widerrufen. Dazu reicht eine formlose Mitteilung per E-Mail an uns.
+      </p>
+
+      <h2 class={h2}>16. Aktualität und Änderung dieser Datenschutzerklärung</h2>
+      <p class="type-body">
+        Diese Datenschutzerklärung hat den Stand {STAND}. Wir passen sie an, wenn sich die Rechtslage, unsere Angebote
+        oder die eingesetzten Dienste ändern.
+      </p>
     </div>
-</Container>
+  </Container>
 </Layout>
