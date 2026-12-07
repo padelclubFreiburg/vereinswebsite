@@ -1,6 +1,6 @@
 # Vereinswebseite Padel Club Freiburg e.V.
 
-Quellcode von [padelclub-freiburg.de](https://www.padelclub-freiburg.de): eine statische Seite mit [Astro](https://astro.build) und [Tailwind CSS](https://tailwindcss.com), ausgeliefert über Cloudflare Pages.
+Quellcode von [padelclub-freiburg.de](https://www.padelclub-freiburg.de): eine statische Seite mit [Astro](https://astro.build) und [Tailwind CSS](https://tailwindcss.com), ausgeliefert über Cloudflare Pages. Anmeldungen zu Events laufen über den Cloudflare Worker im Ordner [`events/`](events/README.md).
 
 - **Projektüberblick, Aufbau und Regeln:** [`CLAUDE.md`](CLAUDE.md)
 - **Erscheinungsbild (Farben, Schriften, Logos, Komponenten):** [`docs/ci-guide.md`](docs/ci-guide.md)
@@ -24,6 +24,8 @@ npm run build    # Seite nach dist/ bauen
 | Mitgliedsbeiträge | `src/pages/mitgliedschaft.astro` |
 | Menü | `src/components/navbar/navbar.astro` |
 | Partnerlogos | `src/components/logos.astro` |
+| Neues Event mit Anmeldung | `events/src/config/` und eine Anmeldeseite in `src/pages/` (Anleitung in [`events/README.md`](events/README.md)) |
+| Datenschutzerklärung | `src/pages/datenschutz.astro` |
 
 ## Lizenz
 

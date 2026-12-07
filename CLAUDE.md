@@ -14,9 +14,9 @@ Diese Datei vor jeder Änderung lesen. Sie fasst zusammen, wie die Seite gebaut 
 | Framework | Astro 5 (statische Seite, `npm run build` → `dist/`) |
 | Styling | Tailwind CSS v4 über `@tailwindcss/vite`. Tokens und Schrift-Stile in `src/styles/global.css`, `@tailwindcss/typography` für `prose` (News-Beiträge) |
 | Integrationen | `@astrojs/mdx`, `@astrojs/sitemap`, `astro-icon` mit **Lucide** (`lucide:<name>`, https://lucide.dev/icons), `astro-navbar` (Mobilmenü, Dropdown), `astro-seo`, `marked` (Markdown in FAQ-Antworten) |
-| Schriften | Inter (`@fontsource-variable/inter`) und Bebas Neue (`@fontsource/bebas-neue`, nur Latin), selbst gehostet. Für die Eventseiten liegt Inter zusätzlich unter `public/fonts/`. Nie Google Fonts einbinden. |
-| Hosting | Cloudflare Pages; `functions/` sind Cloudflare Pages Functions unter `/api/...` |
-| Event-Anmeldungen | Worker `pcf-events` im Ordner `events/` (Cloudflare Workers, D1, Email Sending, Admin hinter Cloudflare Access), Route `/api/events/*` auf derselben Domain. Eigene Doku: [`events/README.md`](events/README.md) |
+| Schriften | Inter (`@fontsource-variable/inter`) und Bebas Neue (`@fontsource/bebas-neue`, nur Latin), selbst gehostet über den Build. `public/fonts/` enthält nur die OFL-Lizenztexte. Nie Google Fonts einbinden. |
+| Hosting | Cloudflare Pages, nur statisch (keine Pages Functions mehr, Ordner `functions/` gibt es nicht) |
+| Event-Anmeldungen | Worker `pcf-events` im Ordner `events/` (Cloudflare Workers, D1, Email Sending, Admin hinter Cloudflare Access), Route `/api/events/*` auf derselben Domain. Abschnitt „Events und Anmeldungen“ unten, Details in [`events/README.md`](events/README.md) |
 | Kontaktformular | Web3Forms (Access-Key steht öffentlich in `src/components/contactform.astro`, das ist bei Web3Forms so vorgesehen) |
 | Mitgliedsantrag | easyVerein: `https://easyverein.com/public/PCFR/applicationform/20109` (die Kennung `PCFR` in der URL ist von easyVerein vorgegeben und bleibt) |
 | Logo-Downloads | `/brand`: Dateien und ZIP-Pakete entstehen beim Build (`sharp` rendert die Liga-PNGs aus den SVGs, `fflate` packt die ZIPs) |
@@ -98,8 +98,8 @@ src/
     team.astro                /team        aus Collection `team`
     news.astro                /news        aus Collection `blog`
     blog/[slug].astro         /blog/<slug> einzelner Beitrag (nur veröffentlichte)
-    winter-americano.astro    /winter-americano  Anmeldung Winter-Americano 19.12.2026, Plätze per Los (nur intern
-                              geteilt, noindex, siehe „Eventseiten und Functions“)
+    winter-americano.astro    /winter-americano  Anmeldung Winter-Americano 19.12.2026, Plätze per Los, weihnachtliches
+                              Design (nur intern geteilt, noindex; Vorlage für neue Eventseiten, „Events und Anmeldungen“)
     abmelden.astro            /abmelden?t=…      Abmelden über den Link aus den Mails (alle Events des Workers)
     admin/events.astro        /admin/events      Admin für Event-Anmeldungen (Cloudflare Access)
     impressum.astro, datenschutz.astro, 404.astro
@@ -115,22 +115,20 @@ src/
   utils/all.js                getFormattedDate() → „5. Juli 2026“
 public/                       wird 1:1 ausgeliefert
   favicon.svg, favicon-32.png, apple-touch-icon.png, opengraph.jpg (1200 × 630), robots.txt
-  fonts/                      InterVariable.woff2 + OFL-Lizenztexte (für die Eventseiten)
-  pcf-logo.png, logo-pcf.png  Logos für Eventseiten und Glücksrad
-  anmeldung.html, success.html                       Eventseite Americano 25.07.2026 (eigenes CSS)
-  one-game-challenge.html, one-game-challenge-success.html   Eventseite One-Point-Challenge
-  gluecksrad/tombola.html                            Glücksrad für die Tombola (eigenes CSS und eigene Schriften)
-functions/api/                Cloudflare Pages Functions für die Eventseiten
-  availability.js, check-membership.js, create-checkout-session.js, stripe-webhook.js
-  _lib/  event-config.js (Name, Datum, Preise, Kapazität), easyverein.js, kv-capacity.js,
-         mailer.js (Resend), sheets.js (Google Sheets), stripe.js
-  one-game/  dieselbe Struktur für die One-Point-Challenge (eigene Kopien der _lib-Dateien)
+  fonts/                      OFL-Lizenztexte für Inter und Bebas Neue
+  logo-pcf.png                Logo für das Glücksrad
+  gluecksrad/tombola.html     Glücksrad für die Tombola (eigenständig, eigenes CSS und eigene Schriften)
 events/                       Worker „pcf-events“ für Event-Anmeldungen (eigenes package.json, README.md dort)
-  wrangler.jsonc, migrations/  Bindings, Route /api/events/*, D1-Schema
-  src/config/                 ein Event je Datei (winter-americano-2026.ts), events.ts, dev-events.ts (nur lokal)
-  src/                        Routen, Anmelde-Logik, Losung, Mails (Outbox), Access-Prüfung
+  wrangler.jsonc              Bindings (DB, MAIL, REGISTER_LIMITER), Route /api/events/*, Cron, Access-Werte, D1-ID
+  migrations/                 D1-Schema (registration, event_state, mail_outbox, audit_log)
+  src/config/                 ein Event je Datei (winter-americano-2026.ts), events.ts (Liste), dev-events.ts (nur lokal)
+  src/registrations.ts        anmelden, abmelden, nachrücken, losen, veröffentlichen, Admin-Aktionen
+  src/domain/                 reine Logik: Phasen, Losung, Prüfung der Eingaben
+  src/mail/                   Vorlagen (Du-Form, CI-Farben), Provider (Email Sending, lokal Konsole), Outbox
+  src/admin/access.ts         Prüfung des Cloudflare-Access-JWT
+  src/retention.ts            Speicherfristen (täglicher Cron)
   test/                       Unit-Tests (vitest), API-Integrationstest gegen wrangler dev
-.github/workflows/events-worker.yml   Tests bei PR, Deploy des Workers bei Push auf main
+.github/workflows/events-worker.yml   Tests bei PR, Migrationen + Deploy des Workers bei Push auf main
 docs/ci-guide.md              CI-Guide (Quelle der Wahrheit für Design)
 ```
 
@@ -145,16 +143,53 @@ docs/ci-guide.md              CI-Guide (Quelle der Wahrheit für Design)
 - **Mitgliedsbeiträge:** Array `pricing` in `src/pages/mitgliedschaft.astro`. Beiträge stehen auch in der FAQ (`beitrag`) und in der Seitenbeschreibung – mitändern.
 - **Logos & Marke (`/brand`):** Logo-Dateien liegen nur in `src/assets/logos/` (Verein) und `src/assets/logos/liga/` (Liga); jede Datei dort wird automatisch unter `/brand/dateien/<name>` und im passenden ZIP ausgeliefert, Liga-SVGs zusätzlich als PNG in 500/1000/2000 px. Was auf der Seite steht (Varianten, Texte, Mindestgrößen, Farben), steht in `src/lib/marke.ts`. Verlinkt die Seite eine Datei, die es nicht gibt, bricht der Build ab. Geänderte Logo-Dateien unter gleichem Namen ablegen, dann sind Seite und ZIPs automatisch aktuell; `LIESMICH.txt` im jeweiligen Ordner mitpflegen. Farben in `marke.ts` bei Änderungen am `@theme`-Block mitpflegen. Footer-Link „Logos & Marke“, Kontaktthema `logos`.
 - **Partnerlogos:** SVG nach `src/assets/partner/`, Eintrag im Array `partners` in `src/components/logos.astro`.
+- **Events mit Anmeldung:** Checkliste unter „Events und Anmeldungen“.
 - **Datenschutzerklärung:** `src/pages/datenschutz.astro` (Sie-Form, Konstante `STAND`). Bei neuen Diensten, Formularen, Einbettungen oder Speicherfristen mitpflegen. Die Fristen der Event-Anmeldungen setzt der Worker in `events/src/retention.ts` automatisch um; beide Stellen müssen zusammenpassen. Die Liga hat einen eigenen, ergänzenden Hinweis (liga.padelclub-freiburg.de/datenschutz).
 
-### Eventseiten und Functions
+## Events und Anmeldungen (Worker `pcf-events`)
 
-Die HTML-Seiten in `public/` sind eigenständig (eigenes Inline-CSS, nicht Teil des Astro-Layouts) und rufen `/api/...` auf. Ihre Optik wurde beim Rebranding bewusst nicht geändert; Inter kommt dort aus `public/fonts/`. Neue Eventseiten möglichst als Astro-Seite im neuen Design bauen.
-Umgebungsvariablen der Functions (in Cloudflare gesetzt, nie ins Repo):
-`CAPACITY_KV` (KV-Binding), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ONE_GAME_STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `CONFIRMATION_BCC`, `EASYVEREIN_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB_NAME`, `ONE_GAME_SHEET_ID`, `ONE_GAME_SHEET_TAB_NAME`.
-Für ein neues Event zuerst `functions/api/_lib/event-config.js` anpassen.
+Alle Anmeldungen zu Vereins-Events laufen über den Worker in `events/`. Die früheren Eventseiten (Americano und One-Point-Challenge im Juli 2026 mit Pages Functions, Google Sheets, Resend und Stripe) sind entfernt; Vorlagen für Stripe und easyVerein stehen in der PCF Liga (siehe `events/README.md`, „Erweitern“).
 
-**Neue Events: Worker `pcf-events` (`events/`).** Ab dem Winter-Americano laufen Anmeldungen nicht mehr über die Pages Functions, sondern über einen eigenen Worker mit D1 (EU), Mails über Cloudflare Email Sending (Absender info@) und einem Admin unter `/admin/events` hinter Cloudflare Access. Er kann Plätze per Los (Gesetzte zuerst, Veröffentlichung durch den Admin) oder nach Reihenfolge vergeben, jeweils mit Warteliste und automatischem Nachrücken. Pages Functions können weder das Mail-Binding noch Cron, deshalb ein Worker. Deployt wird nur über GitHub Actions; Claude Code hat keinen Cloudflare-Zugang (wie bei der Liga). Ein neues Event ist eine Konfigurationsdatei in `events/src/config/` plus eine Anmeldeseite nach dem Vorbild von `winter-americano.astro` (Anleitung in `events/README.md`). Interne Seiten (`/winter-americano`, `/abmelden`, `/admin`) sind `noindex` und stehen über `NICHT_IN_SITEMAP` in `astro.config.mjs` nicht in der Sitemap.
+**Architektur**
+
+- **Auslieferung:** Cloudflare Pages liefert die Website statisch aus. Der Worker hängt per Route an `www.padelclub-freiburg.de/api/events/*` (und ohne www) und übernimmt nur diese Pfade. Gleiche Domain, deshalb kein CORS.
+- **Warum ein Worker:** Pages Functions können weder das Mail-Binding (`send_email`) noch Cron-Trigger (geprüft in der Pages-Konfiguration von wrangler).
+- **Daten:** D1 `pcf-events` (Jurisdiction EU, ID in `events/wrangler.jsonc`). Tabellen `registration`, `event_state`, `mail_outbox`, `audit_log` (Schema und Robustheit: `events/README.md`). Die Events selbst sind Konfiguration im Code (`events/src/config/`, eine Datei je Event). Alte Event-Dateien **nie löschen**, sonst verschwinden deren Anmeldungen aus dem Admin.
+- **Modi:** `lottery` (Anmeldung bis Anmeldeschluss, Admin setzt Personen, lost und veröffentlicht; erst dann Ergebnis-Mails) und `first_come` (Plätze nach Reihenfolge). Beide mit Warteliste und automatischem Nachrücken samt Mail. Abmelden per Link (`/abmelden?t=…`, erst per Klick) bis zur Abmeldefrist.
+- **Mails:** Cloudflare Email Sending, Binding `MAIL`, Absender nur `info@padelclub-freiburg.de` (Antworten landen im Postfach). Die Domain ist für Email Sending eingerichtet (über die Liga). Tageslimit 800 Mails fürs ganze Cloudflare-Konto, Liga und Events zusammen. Versand über die Outbox in D1: gerendert erst beim Versand, Wiederholung per Cron alle 5 Minuten, Status im Admin.
+- **Admin:** `/admin/events` (Seite auf Pages) und `/api/events/admin/*` (Worker) stehen hinter **einer** Cloudflare-Access-Anwendung „PCF Events Admin“ (Typ „Public DNS“/self-hosted, Policy „Allow“ mit den Mail-Adressen von Fabio und Dino, Login per Einmalcode, Team-Domain `dawn-meadow-1268.cloudflareaccess.com`, AUD in `wrangler.jsonc`). Der Worker prüft das Access-JWT selbst; optional schränkt das Worker-Secret `ADMIN_EMAILS` zusätzlich ein. Admin immer mit `www` aufrufen.
+- **Speicherfristen:** täglicher Cron 2:30 UTC (`events/src/retention.ts`): Anmeldungen und Änderungsprotokoll 5 Jahre nach der Anmeldung, erledigte Mails nach 90 Tagen. Muss zur Datenschutzerklärung (Abschnitt 5) passen.
+- **Schutz:** Origin-Prüfung bei allen POST-Anfragen, Rate-Limit 10 Anmeldungen pro Minute und IP, Honeypot-Feld `website`.
+
+**Neues Event anlegen (Checkliste)**
+
+1. `events/src/config/<id>.ts` nach dem Vorbild von `winter-americano-2026.ts` anlegen und in `events/src/config/events.ts` eintragen. Fristen als ISO-Zeit mit Zeitzone (`2026-12-11T23:59:59+01:00`). Die `id` nie ändern, sobald es Anmeldungen gibt. Mail-Texte ohne Artikel vor dem Event-Namen.
+2. Anmeldeseite `src/pages/<pfad>.astro` nach dem Vorbild von `winter-americano.astro` (`EVENT_ID`, Texte; Plätze und Fristen auf der Seite müssen zur Konfiguration passen). Nur intern geteilt: `noindex` am Layout und Pfad in `NICHT_IN_SITEMAP` (`astro.config.mjs`).
+3. Neue Formularfelder: in `extra` (JSON) speichern, `validateRegistration` (`events/src/domain/validate.ts`) und die Prüfung auf der Seite erweitern, Datenschutzerklärung prüfen. Neue Status, Bezahlung, Teams oder Kategorien brauchen eine Migration (`events/README.md`, „Erweitern“).
+4. Prüfen: `cd events && npm run typecheck && npm test && npm run test:api`, dazu `npm run build` und Screenshots (Desktop 1280 px, Mobil 390 px).
+5. PR eröffnen. Fabio mergt; der Workflow „Events-Worker“ testet, wendet Migrationen an und deployt, Pages baut die Seite. Danach `https://www.padelclub-freiburg.de/api/events/health` prüfen (Version = Merge-Commit).
+6. Fabio testet mit eigener Adresse (anmelden, Mail, abmelden), erst dann wird der Link geteilt.
+
+**Deployment, Zugänge, was Claude Code prüfen kann**
+
+- Claude Code hat **keinen Cloudflare-Zugang**. Deployt wird nur über `.github/workflows/events-worker.yml`: bei PRs Tests, bei Push auf `main` Migrationen, Deploy und Smoke-Test. Repo-Secrets (setzt Fabio): `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit, D1 Edit, Account Settings Read, Zone Workers Routes Edit) und `CLOUDFLARE_ACCOUNT_ID`. Dashboard-Aufgaben (D1 anlegen, Access, Secrets) macht Fabio; Claude liefert dafür eine Schritt-für-Schritt-Anleitung.
+- Aus der Cloud-Sitzung erreichbar: `https://www.padelclub-freiburg.de/api/events/health` und `/api/events/<id>/status`. `/api/events/admin/*` antwortet mit 302 auf den Access-Login (richtig so; der Parameter `kid` dieser Weiterleitung ist der AUD). Gesperrt: `*.cloudflareaccess.com`, `developers.cloudflare.com`, Actions-Pfade über `gh api`. CI-Status über `gh api repos/padelclubFreiburg/vereinswebsite/commits/<sha>/check-runs`.
+- Infrastruktur-Wissen (Cloudflare-Konto, Email Sending, D1, Deploy-Muster, ADRs): Repo `padelclubFreiburg/pcf-liga`, `docs/setup-anleitung.md` und `docs/decisions/`.
+
+**Lokal entwickeln (Stolpersteine)**
+
+- In `events/` immer `npm ci --legacy-peer-deps`, sonst bricht npm beim Auflösen ab.
+- `npm run dev` im Repo-Ordner leitet `/api/events` an den Worker auf Port 8787 weiter (Vite-Proxy in `astro.config.mjs`). `astro preview` leitet **nicht** weiter.
+- Lokal: Mails stehen in der Konsole (Marker `[pcf-events-mail]`), der Admin ist ohne Access offen (`dev@localhost`), die Test-Events aus `events/src/config/dev-events.ts` sind aktiv, die Uhr lässt sich mit dem Header `X-Test-Now` verstellen (in production ignoriert).
+- Gestaltung: Eventseiten nutzen das Astro-Layout und die Komponenten der Website. Für winterliche Events gibt es `src/components/winter/` (statt der Spielfeldlinien im Hero).
+
+**Entscheidungen (Dezember 2026, Fabio)**
+
+- Eigener Worker statt Pages Functions oder Liga-App, wiederverwendbar für weitere Events und erweiterbar (z. B. Bezahlung).
+- Admin über Cloudflare Access statt eigenem Login wie in der Liga (nur wenige Admins, Teilnehmende brauchen keinen Login).
+- Priorisieren bei der Losung über „gesetzt“; Nachrücken sofort fest (keine Einladung mit Frist).
+- Keine Foto-Einwilligung im Formular: Die Einwilligung kommt über den Mitgliedsantrag (Datenschutzerklärung, Abschnitt 8).
+- Speicherfrist 5 Jahre. In der Datenschutzerklärung stehen weder Google Sheets noch Resend.
 
 ## Design-Regeln (Kurzfassung aus dem CI-Guide)
 
@@ -177,6 +212,8 @@ Ausführlich und verbindlich in [`docs/ci-guide.md`](docs/ci-guide.md). Das Wich
 4. `.astro/`-Änderungen aus dem Build verwerfen, dann committen.
 5. Texte auf Deutsch, Du-Form, aktiv und kurz („Melde dich an“ statt „Die Anmeldung erfolgt über“).
 6. Beim Testen des Kontaktformulars nie echt absenden (Web3Forms schickt sonst eine Mail an den Verein); im Browser-Test die Anfrage abfangen.
+7. Änderungen an `events/`: `npm run typecheck && npm test && npm run test:api` müssen grün sein. Nie direkt deployen; alles geht per PR, Fabio mergt.
+8. Rechtstexte (Datenschutz, Impressum) in Sie-Form; neue Dienste, Formulare oder Fristen dort im selben PR nachtragen und auf die Prüfung durch den Vorstand hinweisen.
 
 ## Stand und offene Punkte
 
@@ -184,6 +221,7 @@ Ausführlich und verbindlich in [`docs/ci-guide.md`](docs/ci-guide.md). Das Wich
 - **Seite `/brand`:** umgesetzt (November 2026), ohne Abschnitt zu Partnerlogos (Regel dafür fehlt im CI-Guide, Vorstand). Druckfarben (CMYK, Pantone) sind noch nicht festgelegt. Die SVGs von Liga-Logo und horizontalem Liga-Logo haben einen um den Überhang von C und G erweiterten Bildausschnitt; im Canvas „PCF Liga – Logo-Set“ ist das noch nicht nachgezogen.
 - **FAQ-Seite `/faq`:** umgesetzt. Quelle: FAQ-PDF des Vereins, Stand September 2026 (gegendert, Überschneidungen zusammengelegt).
 - **Logos:** Die aus den PNGs nachgezeichneten SVGs sind die offiziellen Logo-Dateien des Vereins (CI-Guide 1.5), weitere Vektordateien kommen nicht. Es fehlt nur noch die einfarbige Variante in Anthrazit (CI-Guide 12).
-- **Datenschutzerklärung:** überarbeitet (Dezember 2026): Event-Anmeldungen über den Worker (Cloudflare D1, Email Sending, Access), Veranstaltungen mit Gebühr (Stripe, Mitgliedsprüfung über easyVerein), Verweis auf den Liga-Hinweis, externe Links, Cookies nach TDDDG, vollständige Betroffenenrechte, Speicherfristen. Google Sheets und Resend stehen bewusst nicht mehr darin (Entscheidung Fabio: Anmeldungen laufen über D1 und Cloudflare Email Sending). Die älteren Eventseiten (`public/anmeldung.html`, `public/one-game-challenge.html` mit `functions/api/`) nutzen aber noch Google Sheets und Resend: vor einer Wiederverwendung auf den Worker umstellen oder die Datenschutzerklärung ergänzen, sonst entfernen. Vom Vorstand zu prüfen: Anbieterangaben zu Web3Forms.
-- **Winter-Americano (19.12.2026):** live seit 7.12.2026 (Worker `pcf-events`, D1 `pcf-events` in der EU, Cloudflare Access für den Admin). Anmeldung bis 11.12., Losung am 12.12. Test mit echter Adresse erfolgreich (7.12.2026). Speicherfrist 5 Jahre, automatisch gelöscht. Offen: optional Worker-Secret `ADMIN_EMAILS`.
+- **Datenschutzerklärung:** überarbeitet (Dezember 2026): Event-Anmeldungen über den Worker (Cloudflare D1, Email Sending, Access), Veranstaltungen mit Gebühr (Stripe, Mitgliedsprüfung über easyVerein), Verweis auf den Liga-Hinweis, externe Links, Cookies nach TDDDG, vollständige Betroffenenrechte, Speicherfristen. Vom Vorstand zu prüfen: Gesamttext, Anbieterangaben zu Web3Forms.
+- **Alte Eventseiten entfernt** (Dezember 2026): `public/anmeldung.html`, `public/one-game-challenge.html` samt Erfolgsseiten, alle Pages Functions (`functions/`), ungenutzte Logos und `InterVariable.woff2`. Offen für Fabio: in Cloudflare Pages die alten Variablen und Bindings löschen (`CAPACITY_KV`, `STRIPE_*`, `ONE_GAME_*`, `RESEND_API_KEY`, `CONFIRMATION_BCC`, `EASYVEREIN_API_KEY`, `GOOGLE_*`), die Schlüssel dazu bei Stripe, Resend und Google widerrufen und die Stripe-Webhooks auf `/api/stripe-webhook` und `/api/one-game/webhook` deaktivieren.
+- **Winter-Americano (19.12.2026):** live seit 7.12.2026 (Worker `pcf-events`, D1 `pcf-events` in der EU, Cloudflare Access für den Admin). Anmeldung bis 11.12., Losung am 12.12. Test mit echter Adresse erfolgreich (7.12.2026). Speicherfrist 5 Jahre, automatisch gelöscht. Weihnachtliches Design (Dezember 2026). Offen: optional Worker-Secret `ADMIN_EMAILS`; nach dem Anmeldeschluss Losung und Veröffentlichung im Admin (Fabio).
 - **Hauptüberschrift Startseite:** ab Tablet zweizeilig; auf dem Handy dreizeilig, weil die Display-Schrift laut CI mobil mindestens 60 px groß ist (unter 390 px Breite skaliert sie leicht herunter).
