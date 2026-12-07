@@ -1,0 +1,135 @@
+---
+// Abmelden von einem Event über den Link aus der Mail (/abmelden?t=…), für alle Events des Workers
+// „pcf-events“ (events/). Abgemeldet wird erst per Klick, nicht schon beim Öffnen: Mail-Programme
+// und Virenscanner rufen Links oft vorab auf. noindex und nicht in der Sitemap.
+import Layout from "@/layouts/Layout.astro";
+import Container from "@/components/container.astro";
+import Button from "@/components/ui/button.astro";
+
+const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 text-base leading-6";
+---
+
+<Layout title="Abmelden" description="Abmeldung von einem Event des Padel Club Freiburg e.V." noindex>
+  <Container>
+    <div class="max-w-[40rem] pt-12 lg:pt-16">
+      <h1 class="type-hero">Abmelden</h1>
+
+      <p class="type-body mt-6" data-laden>Einen Moment, wir suchen deine Anmeldung …</p>
+
+      <div class:list={[hinweis, "mt-6 border-l-danger"]} role="alert" data-fehler hidden>
+        <p class="font-semibold">Fehler: Das hat nicht geklappt.</p>
+        <p class="mt-1" data-fehler-text></p>
+      </div>
+
+      <div class="mt-6 rounded-lg border border-border bg-neutrallight p-6" data-frage hidden>
+        <p class="text-lg leading-7 font-semibold">Hallo <span data-vorname></span>,</p>
+        <p class="type-body mt-2">
+          willst du dich von <strong class="font-semibold text-neutraldark" data-event></strong> am
+          <span data-datum></span> abmelden?
+        </p>
+        <p class="type-body mt-2" data-folge></p>
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <Button type="button" data-abmelden>Melde mich ab</Button>
+          <a href="/" class="inline-flex min-h-touch items-center justify-center rounded-sm border-2 border-neutraldark bg-white px-6 py-2 text-base font-semibold text-neutraldark no-underline transition-colors hover:bg-primary-tint" data-zurueck>Doch nicht</a>
+        </div>
+      </div>
+
+      <div class:list={[hinweis, "mt-6 border-l-secondary"]} role="status" data-info hidden>
+        <p class="font-semibold" data-info-titel>Info</p>
+        <p class="mt-1" data-info-text></p>
+      </div>
+
+      <div class:list={[hinweis, "mt-6 border-l-success"]} role="status" tabindex="-1" data-erfolg hidden>
+        <p class="font-semibold">Erfolg: Du bist abgemeldet.</p>
+        <p class="mt-1" data-erfolg-text></p>
+      </div>
+    </div>
+  </Container>
+</Layout>
+
+<script>
+  import { api } from "@/lib/events-api";
+
+  type Lookup = {
+    event: { name: string; date: string; pagePath: string };
+    firstName: string;
+    status: "registered" | "confirmed" | "waitlist" | "cancelled";
+    canCancel: boolean;
+    message: string | null;
+  };
+
+  const el = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const token = new URLSearchParams(location.search).get("t") ?? "";
+
+  function fehler(text: string) {
+    el("[data-laden]").hidden = true;
+    el("[data-frage]").hidden = true;
+    el("[data-fehler-text]").textContent = text;
+    el("[data-fehler]").hidden = false;
+  }
+
+  function info(titel: string, text: string) {
+    el("[data-laden]").hidden = true;
+    el("[data-frage]").hidden = true;
+    el("[data-info-titel]").textContent = titel;
+    el("[data-info-text]").textContent = text;
+    el("[data-info]").hidden = false;
+  }
+
+  const FOLGE: Record<string, string> = {
+    confirmed: "Du hast einen Platz. Er geht dann an die nächste Person auf der Warteliste.",
+    waitlist: "Du stehst auf der Warteliste und wirst dann nicht mehr nachrücken.",
+    registered: "Du bist im Lostopf und nimmst dann nicht an der Losung teil.",
+  };
+
+  async function start() {
+    if (!token) {
+      fehler("Im Link fehlt der Code. Öffne den Link bitte direkt aus deiner Mail.");
+      return;
+    }
+    const r = await api<Lookup>(`/registration?t=${encodeURIComponent(token)}`);
+    if (!r.ok) {
+      fehler(r.error);
+      return;
+    }
+    el("[data-zurueck]").setAttribute("href", r.event.pagePath);
+    if (r.status === "cancelled") {
+      info("Info: Du bist bereits abgemeldet.", `Für ${r.event.name} ist nichts mehr zu tun.`);
+      return;
+    }
+    if (!r.canCancel) {
+      info("Info: Abmelden per Link geht nicht mehr.", r.message ?? "");
+      return;
+    }
+    el("[data-vorname]").textContent = r.firstName;
+    el("[data-event]").textContent = r.event.name;
+    el("[data-datum]").textContent = r.event.date;
+    el("[data-folge]").textContent = FOLGE[r.status] ?? "";
+    el("[data-laden]").hidden = true;
+    el("[data-frage]").hidden = false;
+  }
+
+  el<HTMLButtonElement>("[data-abmelden]").addEventListener("click", async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    button.textContent = "Einen Moment …";
+    const r = await api<{ already: boolean; text: string }>("/cancel", { method: "POST", body: { token } });
+    if (!r.ok) {
+      button.disabled = false;
+      button.textContent = "Melde mich ab";
+      fehler(r.error);
+      return;
+    }
+    el("[data-frage]").hidden = true;
+    if (r.already) {
+      info("Info: Du bist bereits abgemeldet.", r.text);
+      return;
+    }
+    el("[data-erfolg-text]").textContent = r.text.replace(/^Du bist abgemeldet\.\s*/, "") + " Eine Bestätigung kommt per Mail.";
+    const erfolg = el("[data-erfolg]");
+    erfolg.hidden = false;
+    erfolg.focus();
+  });
+
+  start();
+</script>

@@ -1,29 +1,26 @@
 ---
 // Winter-Americano 2026: Anmeldung nur für Mitglieder. Der Link wird nur intern geteilt (WhatsApp-Community),
 // deshalb noindex und nicht in der Sitemap (astro.config.mjs).
-// Die Anmeldungen gehen per fetch an eine Google-Apps-Script-Web-App, die sie in ein Google Sheet schreibt,
-// die Warteliste führt und die Mails verschickt. Das Script liegt nicht im Repo, sondern im Sheet
-// (Erweiterungen → Apps Script). Schnittstelle:
-//   GET  SCRIPT_URL?action=status  → { ok, max, bestaetigt, warteliste, frei, offen }
-//   POST SCRIPT_URL (JSON als text/plain, kein CORS-Preflight) → { ok, status, position, vorname } | { ok: false, error }
+// Plätze per Los: Anmeldung bis Fr, 11.12., 23:59 Uhr, Losung und Ergebnis-Mails am Sa, 12.12. (Admin unter
+// /admin/events). Die Anmeldungen speichert der Worker „pcf-events“ (Ordner events/) in D1 und verschickt die Mails.
+// Event, Plätze und Fristen stehen in events/src/config/winter-americano-2026.ts; Änderungen dort hier mitpflegen.
 import Layout from "@/layouts/Layout.astro";
 import Container from "@/components/container.astro";
 import CourtLines from "@/components/court-lines.astro";
 import Link from "@/components/ui/link.astro";
 import Button from "@/components/ui/button.astro";
 
-// Web-App-URL aus Apps Script (endet auf /exec). Leer = Demo-Modus: Die Seite zeigt einen Warnhinweis
-// und schickt nichts ab.
-const SCRIPT_URL = "";
+const EVENT_ID = "winter-americano-2026";
+const PLAETZE = 36;
+const ANMELDESCHLUSS = "Fr, 11.12., 23:59 Uhr";
+const LOSUNG = "Sa, 12.12.";
+const ABMELDEFRIST = "Do, 17.12.";
 
-// Muss zu CONFIG.MAX_PLAETZE im Apps Script passen (der Zähler kommt live vom Script).
-const MAX_PLAETZE = 36;
-
-const badges = ["Nur für Mitglieder", "Kostenlos", `${MAX_PLAETZE} Plätze`, "Mit Warteliste"];
+const badges = ["Nur für Mitglieder", "Kostenlos", `${PLAETZE} Plätze`, "Plätze per Los"];
 
 const eckdaten = [
   { label: "Datum", zahl: "19.12.", text: "Samstag" },
-  { label: "Plätze", zahl: String(MAX_PLAETZE), text: "danach Warteliste" },
+  { label: "Plätze", zahl: String(PLAETZE), text: "werden ausgelost" },
   { label: "Matches", zahl: "5", text: "à 12 Minuten" },
   { label: "Kosten", zahl: "0 €", text: "für Mitglieder" },
 ];
@@ -44,11 +41,12 @@ const fehler = "mt-2 text-base leading-6 text-danger";
 const check = "flex cursor-pointer items-start gap-3 text-base leading-6";
 const checkbox = "mt-0.5 size-5 shrink-0 accent-neutraldark";
 const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 text-base leading-6";
+const stark = "font-semibold text-neutraldark";
 ---
 
 <Layout
   title="Winter-Americano – Anmeldung"
-  description="Winter-Americano für Mitglieder des Padel Club Freiburg e.V. am 19.12.2026 bei Padel2Leon in Kenzingen. Kostenlos, 36 Plätze."
+  description="Winter-Americano für Mitglieder des Padel Club Freiburg e.V. am 19.12.2026 bei Padel2Leon in Kenzingen. Kostenlos, 36 Plätze, per Los vergeben."
   noindex>
   <section
     class="on-dark relative overflow-hidden bg-neutraldark py-16 text-white lg:py-24"
@@ -63,8 +61,12 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
         Zum Jahresabschluss stehen wir noch einmal gemeinsam auf dem Court: drei Stunden Padel mit wechselnden
         Partner:innen, danach Siegerehrung und Ausklang.
       </p>
+      <p class="mt-4 max-w-[35rem] text-lg leading-7 text-border">
+        Melde dich bis <strong class="font-semibold text-white">{ANMELDESCHLUSS}</strong> an. Die Plätze werden
+        ausgelost, du musst dich also nicht beeilen.
+      </p>
       <div class="mt-8">
-        <Link href="#anmeldung" variant="signal">Sichere dir deinen Platz</Link>
+        <Link href="#anmeldung" variant="signal">Melde dich an</Link>
       </div>
     </Container>
   </section>
@@ -123,16 +125,15 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
         <h2 class="type-h2">So spielst du</h2>
         <ul class="type-body mt-6 list-disc space-y-3 pl-5">
           <li>
-            Du meldest dich <strong class="font-semibold text-neutraldark">allein</strong> an und spielst jede Runde mit
-            anderen Partner:innen gegen andere Gegner:innen.
+            Du meldest dich <strong class={stark}>allein</strong> an und spielst jede Runde mit anderen Partner:innen
+            gegen andere Gegner:innen.
           </li>
           <li>
-            Wir spielen in <strong class="font-semibold text-neutraldark">festen Gruppen nach Niveau</strong>. Wir teilen
-            dich anhand deines Playtomic-Levels ein und schicken dir deine Gruppe vor dem Turnier.
+            Wir spielen in <strong class={stark}>festen Gruppen nach Niveau</strong>. Wir teilen dich anhand deines
+            Playtomic-Levels ein und schicken dir deine Gruppe vor dem Turnier.
           </li>
           <li>
-            Du spielst <strong class="font-semibold text-neutraldark">5 Matches à 12 Minuten</strong>. Gezählt werden
-            deine gewonnenen Punkte.
+            Du spielst <strong class={stark}>5 Matches à 12 Minuten</strong>. Gezählt werden deine gewonnenen Punkte.
           </li>
           <li>Bring Schläger, Padel- oder Hallenschuhe und warme Kleidung für die Pausen mit.</li>
         </ul>
@@ -141,17 +142,20 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
         <h2 class="type-h2">So vergeben wir die Plätze</h2>
         <ul class="type-body mt-6 list-disc space-y-3 pl-5">
           <li>
-            Die <strong class="font-semibold text-neutraldark">{MAX_PLAETZE} Plätze</strong> gehen in der Reihenfolge
-            der Anmeldungen weg. Danach kommst du auf die
-            <strong class="font-semibold text-neutraldark">Warteliste</strong>.
+            Melde dich bis <strong class={stark}>{ANMELDESCHLUSS}</strong> an. Wann du dich anmeldest, spielt keine
+            Rolle.
           </li>
           <li>
-            Wird ein Platz frei, rückst du <strong class="font-semibold text-neutraldark">automatisch</strong> nach und
-            bekommst eine Mail.
+            Am <strong class={stark}>{LOSUNG}</strong> losen wir die {PLAETZE} Plätze aus. Du bekommst eine Mail, ob du
+            dabei bist oder auf der <strong class={stark}>Warteliste</strong> stehst.
           </li>
           <li>
-            Du kannst nicht? Melde dich <strong class="font-semibold text-neutraldark">bis Do, 17.12.</strong> über den
-            Link in deiner Bestätigungsmail ab, damit jemand anderes nachrücken kann.
+            Sagt jemand ab, rückt die nächste Person von der Warteliste <strong class={stark}>automatisch</strong> nach
+            und bekommt eine Mail.
+          </li>
+          <li>
+            Du kannst nicht? Melde dich <strong class={stark}>bis {ABMELDEFRIST}</strong> über den Link in deiner Mail ab,
+            damit jemand anderes nachrücken kann.
           </li>
         </ul>
       </div>
@@ -162,41 +166,30 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
     <Container>
       <div class="max-w-[52rem]">
         <h2 id="anmeldung-titel" class="type-h2">Anmeldung</h2>
+        <p class="type-body mt-3">Anmeldeschluss: {ANMELDESCHLUSS}. Die Plätze verlosen wir am {LOSUNG}</p>
 
-        <div class:list={[hinweis, "mt-6 border-l-warning"]} role="alert" data-demo hidden>
-          <p class="font-semibold">Warnung: Demo-Modus</p>
-          <p class="mt-1">
-            Die Anmeldung ist noch nicht freigeschaltet. Was du hier eingibst, wird nicht gespeichert.
-          </p>
-        </div>
-
-        <div class="mt-6 flex items-center gap-6 rounded-lg border border-border bg-neutrallight px-6 py-4" data-plaetze hidden>
-          <p class="type-big-number min-w-16 text-center" data-plaetze-zahl>–</p>
-          <div class="flex-1">
-            <p class="text-base leading-6 font-semibold" data-plaetze-text>Plätze werden geladen …</p>
-            <div class="mt-2 h-2 overflow-hidden rounded-sm bg-border">
-              <span class="block h-full w-0 bg-primary-dark transition-[width] duration-500" data-plaetze-balken></span>
-            </div>
-          </div>
+        <div class="mt-6 flex items-center gap-6 rounded-lg border border-border bg-neutrallight px-6 py-4" data-zaehler hidden>
+          <p class="type-big-number min-w-16 text-center" data-zaehler-zahl>–</p>
+          <p class="flex-1 text-base leading-6 font-semibold" data-zaehler-text></p>
         </div>
 
         <div class:list={[hinweis, "mt-6 border-l-secondary"]} data-geschlossen hidden>
           <p class="font-semibold">Info: Die Anmeldung ist geschlossen.</p>
-          <p class="mt-1">Fragen? Schreib Fabio oder Dino in der WhatsApp-Community.</p>
+          <p class="mt-1" data-geschlossen-text>Fragen? Schreib Fabio oder Dino in der WhatsApp-Community.</p>
         </div>
 
         <div class="mt-6 rounded-lg border border-border bg-neutrallight px-6 py-8" data-formular-card>
-          <form id="anmeldeformular" novalidate data-script-url={SCRIPT_URL} class="grid gap-6">
+          <form id="anmeldeformular" novalidate data-event={EVENT_ID} class="grid gap-6">
             <div class="grid gap-6 sm:grid-cols-2">
-              <div data-field="vorname">
-                <label for="vorname" class={label}>Vorname</label>
-                <input id="vorname" name="vorname" type="text" autocomplete="given-name" required maxlength="60" aria-describedby="vorname-fehler" class:list={[feld, "mt-2"]} />
-                <p id="vorname-fehler" class={fehler} data-error hidden></p>
+              <div data-field="firstName">
+                <label for="firstName" class={label}>Vorname</label>
+                <input id="firstName" name="firstName" type="text" autocomplete="given-name" required maxlength="60" aria-describedby="firstName-fehler" class:list={[feld, "mt-2"]} />
+                <p id="firstName-fehler" class={fehler} data-error hidden></p>
               </div>
-              <div data-field="nachname">
-                <label for="nachname" class={label}>Nachname</label>
-                <input id="nachname" name="nachname" type="text" autocomplete="family-name" required maxlength="60" aria-describedby="nachname-fehler" class:list={[feld, "mt-2"]} />
-                <p id="nachname-fehler" class={fehler} data-error hidden></p>
+              <div data-field="lastName">
+                <label for="lastName" class={label}>Nachname</label>
+                <input id="lastName" name="lastName" type="text" autocomplete="family-name" required maxlength="60" aria-describedby="lastName-fehler" class:list={[feld, "mt-2"]} />
+                <p id="lastName-fehler" class={fehler} data-error hidden></p>
               </div>
             </div>
 
@@ -206,24 +199,24 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
                 <input id="email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="email-fehler" class:list={[feld, "mt-2"]} />
                 <p id="email-fehler" class={fehler} data-error hidden></p>
               </div>
-              <div data-field="mobil">
-                <label for="mobil" class={label}>Mobilnummer</label>
-                <input id="mobil" name="mobil" type="tel" autocomplete="tel" required maxlength="40" aria-describedby="mobil-fehler" class:list={[feld, "mt-2"]} />
-                <p id="mobil-fehler" class={fehler} data-error hidden></p>
+              <div data-field="phone">
+                <label for="phone" class={label}>Mobilnummer</label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" aria-describedby="phone-fehler" class:list={[feld, "mt-2"]} />
+                <p id="phone-fehler" class={fehler} data-error hidden></p>
               </div>
             </div>
 
             <div class="grid gap-6 sm:grid-cols-2">
-              <div data-field="geschlecht">
-                <label for="geschlecht" class={label}>Geschlecht</label>
-                <span id="geschlecht-hilfe" class={hilfe}>Hilft uns bei der Gruppeneinteilung.</span>
-                <select id="geschlecht" name="geschlecht" required aria-describedby="geschlecht-hilfe geschlecht-fehler" class={feld}>
+              <div data-field="gender">
+                <label for="gender" class={label}>Geschlecht</label>
+                <span id="gender-hilfe" class={hilfe}>Hilft uns bei der Gruppeneinteilung.</span>
+                <select id="gender" name="gender" required aria-describedby="gender-hilfe gender-fehler" class={feld}>
                   <option value="">Bitte wählen</option>
                   <option>Weiblich</option>
                   <option>Männlich</option>
                   <option>Divers</option>
                 </select>
-                <p id="geschlecht-fehler" class={fehler} data-error hidden></p>
+                <p id="gender-fehler" class={fehler} data-error hidden></p>
               </div>
               <div data-field="level">
                 <label for="level" class={label}>Playtomic-Level</label>
@@ -234,66 +227,70 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
               </div>
             </div>
 
-            <div data-field="anmerkung">
-              <label for="anmerkung" class={label}>Anmerkung <span class={optional}>(optional)</span></label>
-              <textarea id="anmerkung" name="anmerkung" rows="4" maxlength="500" class:list={[feld, "mt-2 min-h-[7.5rem] resize-y"]}></textarea>
+            <div data-field="note">
+              <label for="note" class={label}>Anmerkung <span class={optional}>(optional)</span></label>
+              <textarea id="note" name="note" rows="4" maxlength="500" class:list={[feld, "mt-2 min-h-[7.5rem] resize-y"]}></textarea>
             </div>
 
-            <!-- Honeypot gegen Bots: für Menschen unsichtbar, das Script verwirft Anmeldungen mit Inhalt -->
+            <!-- Honeypot gegen Bots: für Menschen unsichtbar, der Worker verwirft Anmeldungen mit Inhalt -->
             <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
               <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
             </div>
 
             <div class="grid gap-4">
-              <div data-field="abmeldung">
+              <div data-field="cancellationPromise">
                 <label class={check}>
-                  <input type="checkbox" name="abmeldung" required aria-describedby="abmeldung-fehler" class={checkbox} />
+                  <input type="checkbox" name="cancellationPromise" required aria-describedby="cancellationPromise-fehler" class={checkbox} />
                   <span>Wenn ich nicht kommen kann, melde ich mich rechtzeitig ab, damit jemand von der Warteliste nachrücken kann.</span>
                 </label>
-                <p id="abmeldung-fehler" class={fehler} data-error hidden></p>
+                <p id="cancellationPromise-fehler" class={fehler} data-error hidden></p>
               </div>
-              <div data-field="fotos">
+              <div data-field="photoConsent">
                 <label class={check}>
-                  <input type="checkbox" name="fotos" class={checkbox} />
+                  <input type="checkbox" name="photoConsent" class={checkbox} />
                   <span>
                     Der Verein darf Fotos vom Event, auf denen ich zu sehen bin, auf seinen Kanälen zeigen.
                     <span class="text-text-muted">(optional)</span>
                   </span>
                 </label>
               </div>
-              <div data-field="datenschutz">
+              <div data-field="privacy">
                 <label class={check}>
-                  <input type="checkbox" name="datenschutz" required aria-describedby="datenschutz-fehler" class={checkbox} />
+                  <input type="checkbox" name="privacy" required aria-describedby="privacy-fehler" class={checkbox} />
                   <span>
                     Ich habe die
                     <a href="/datenschutz" target="_blank" rel="noopener" class="text-primary-dark underline hover:no-underline">Datenschutzerklärung</a>
                     gelesen und bin einverstanden, dass der Verein meine Daten zur Organisation des Turniers verarbeitet.
                   </span>
                 </label>
-                <p id="datenschutz-fehler" class={fehler} data-error hidden></p>
+                <p id="privacy-fehler" class={fehler} data-error hidden></p>
               </div>
             </div>
 
             <div role="alert" data-server-fehler></div>
 
-            <Button type="submit" block data-absenden>Sichere dir deinen Platz</Button>
+            <Button type="submit" block data-absenden>Melde dich an</Button>
           </form>
         </div>
 
-        <div class:list={[hinweis, "mt-6 border-l-success"]} tabindex="-1" data-ergebnis="Bestätigt" hidden>
-          <p class="font-semibold">Erfolg: Du bist dabei<span data-vorname></span>!</p>
+        <div class:list={[hinweis, "mt-6 border-l-success"]} tabindex="-1" data-ergebnis="registered" hidden>
+          <p class="font-semibold">Erfolg: Du bist im Lostopf<span data-vorname></span>!</p>
           <p class="mt-1">
-            Dein Platz beim Winter-Americano ist bestätigt. Gleich bekommst du eine Mail mit allen Infos und dem Link
-            zur Abmeldung.
+            Deine Anmeldung ist eingegangen. Am {LOSUNG} losen wir die Plätze aus und schicken dir eine Mail mit dem
+            Ergebnis. Eine Bestätigung ist schon unterwegs.
           </p>
           <p class="mt-2">Keine Mail da? Schau auch in deinem Spam-Ordner nach.</p>
         </div>
 
-        <div class:list={[hinweis, "mt-6 border-l-secondary"]} tabindex="-1" data-ergebnis="Warteliste" hidden>
+        <div class:list={[hinweis, "mt-6 border-l-success"]} tabindex="-1" data-ergebnis="confirmed" hidden>
+          <p class="font-semibold">Erfolg: Du bist dabei<span data-vorname></span>!</p>
+          <p class="mt-1">Dein Platz ist bestätigt. Gleich bekommst du eine Mail mit allen Infos und dem Link zur Abmeldung.</p>
+          <p class="mt-2">Keine Mail da? Schau auch in deinem Spam-Ordner nach.</p>
+        </div>
+
+        <div class:list={[hinweis, "mt-6 border-l-secondary"]} tabindex="-1" data-ergebnis="waitlist" hidden>
           <p class="font-semibold">Info: Du stehst auf der Warteliste<span data-position></span>.</p>
-          <p class="mt-1">
-            Alle Plätze sind gerade vergeben. Wird einer frei, rückst du automatisch nach und bekommst eine Mail von uns.
-          </p>
+          <p class="mt-1">Alle Plätze sind gerade vergeben. Wird einer frei, rückst du automatisch nach und bekommst eine Mail von uns.</p>
         </div>
 
         <p class="type-body mt-6">Fragen? Schreib Fabio oder Dino in der WhatsApp-Community.</p>
@@ -303,115 +300,83 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
 </Layout>
 
 <script>
-  type Status = { ok: boolean; max: number; bestaetigt: number; warteliste: number; frei: number; offen: boolean };
-  type Antwort = {
-    ok: boolean;
-    status?: "Bestätigt" | "Warteliste";
-    position?: number | null;
-    vorname?: string;
-    error?: string;
-  };
-  type Daten = {
-    vorname: string;
-    nachname: string;
-    email: string;
-    mobil: string;
-    geschlecht: string;
-    level: string;
-    anmerkung: string;
-    fotos: boolean;
-    abmeldung: boolean;
-    datenschutz: boolean;
-    website: string;
-  };
+  import { api } from "@/lib/events-api";
+
+  type Status = { phase: string; open: boolean; capacity: number; registrations: number; confirmed: number; waitlist: number; free: number; mode: string };
+  type Anmeldung = { status: "registered" | "confirmed" | "waitlist"; position: number | null; firstName: string };
 
   const form = document.getElementById("anmeldeformular") as HTMLFormElement | null;
   if (form) {
-    const SCRIPT_URL = form.dataset.scriptUrl ?? "";
-    const DEMO = !/^https:\/\/script\.google\.com\//.test(SCRIPT_URL);
-
+    const EVENT = form.dataset.event!;
     const el = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
-    const plaetze = el("[data-plaetze]");
-    const plaetzeZahl = el("[data-plaetze-zahl]");
-    const plaetzeText = el("[data-plaetze-text]");
-    const plaetzeBalken = el("[data-plaetze-balken]");
+    const zaehler = el("[data-zaehler]");
     const formularCard = el("[data-formular-card]");
     const serverFehler = el("[data-server-fehler]");
     const absenden = el<HTMLButtonElement>("[data-absenden]");
+    const LABEL = absenden.textContent?.trim() ?? "Melde dich an";
 
-    const LABEL_FREI = "Sichere dir deinen Platz";
-    const LABEL_VOLL = "Setz dich auf die Warteliste";
-    let istVoll = false;
-
-    if (DEMO) el("[data-demo]").hidden = false;
-
-    // Live-Zähler der freien Plätze. Nur Komfort: Klappt der Abruf nicht, funktioniert das Formular trotzdem.
-    async function ladePlaetze() {
-      try {
-        const s: Status = DEMO
-          ? { ok: true, max: 36, bestaetigt: 23, frei: 13, warteliste: 0, offen: true }
-          : await (await fetch(SCRIPT_URL + "?action=status", { cache: "no-store" })).json();
-        if (!s.ok) return;
-        plaetze.hidden = false;
-        plaetzeBalken.style.width = Math.min(100, (s.bestaetigt / s.max) * 100) + "%";
-        if (!s.offen) {
-          plaetze.hidden = true;
-          formularCard.hidden = true;
-          el("[data-geschlossen]").hidden = false;
-          return;
+    // Zähler und offen/geschlossen. Nur Komfort: Klappt der Abruf nicht, bleibt das Formular nutzbar.
+    async function ladeStatus() {
+      const s = await api<Status>(`/${EVENT}/status`);
+      if (!s.ok) return;
+      if (!s.open) {
+        zaehler.hidden = true;
+        formularCard.hidden = true;
+        el("[data-geschlossen]").hidden = false;
+        if (s.phase === "closed" || s.phase === "drawn") {
+          el("[data-geschlossen-text]").textContent =
+            "Alle Angemeldeten bekommen nach der Losung eine Mail mit dem Ergebnis. Fragen? Schreib Fabio oder Dino in der WhatsApp-Community.";
         }
-        istVoll = s.frei <= 0;
-        if (istVoll) {
-          plaetzeZahl.textContent = "0";
-          plaetzeText.textContent = `Alle ${s.max} Plätze sind vergeben. Setz dich auf die Warteliste (aktuell ${s.warteliste} wartend).`;
-        } else {
-          plaetzeZahl.textContent = String(s.frei);
-          plaetzeText.textContent = `von ${s.max} Plätzen frei`;
-        }
-        if (!absenden.disabled) absenden.textContent = istVoll ? LABEL_VOLL : LABEL_FREI;
-      } catch {
-        /* Zähler ist nur Komfort */
+        return;
       }
+      zaehler.hidden = false;
+      el("[data-zaehler-zahl]").textContent = String(s.registrations);
+      el("[data-zaehler-text]").textContent =
+        s.mode === "lottery"
+          ? `${s.registrations === 1 ? "Anmeldung" : "Anmeldungen"} bis jetzt für ${s.capacity} Plätze`
+          : `von ${s.capacity} Plätzen vergeben`;
     }
 
     const wert = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
     const an = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).checked;
 
-    const lese = (): Daten => ({
-      vorname: wert("vorname"),
-      nachname: wert("nachname"),
+    const lese = () => ({
+      firstName: wert("firstName"),
+      lastName: wert("lastName"),
       email: wert("email"),
-      mobil: wert("mobil"),
-      geschlecht: wert("geschlecht"),
+      phone: wert("phone"),
+      gender: wert("gender"),
       level: wert("level").replace(",", "."),
-      anmerkung: wert("anmerkung"),
-      fotos: an("fotos"),
-      abmeldung: an("abmeldung"),
-      datenschutz: an("datenschutz"),
+      note: wert("note"),
+      photoConsent: an("photoConsent"),
+      cancellationPromise: an("cancellationPromise"),
+      privacy: an("privacy"),
       website: (form.elements.namedItem("website") as HTMLInputElement).value,
     });
+    type Daten = ReturnType<typeof lese>;
 
+    // Dieselben Regeln prüft der Worker noch einmal (events/src/domain/validate.ts).
     function pruefe(d: Daten): [string, string][] {
       const f: [string, string][] = [];
-      if (!d.vorname) f.push(["vorname", "Gib deinen Vornamen ein."]);
-      if (!d.nachname) f.push(["nachname", "Gib deinen Nachnamen ein."]);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))
-        f.push(["email", "Gib eine E-Mail-Adresse mit @ ein, z. B. name@beispiel.de."]);
-      if (d.mobil.replace(/\D/g, "").length < 6) f.push(["mobil", "Gib deine Mobilnummer ein, z. B. +49 171 1234567."]);
-      if (!d.geschlecht) f.push(["geschlecht", "Wähl ein Geschlecht aus."]);
+      if (!d.firstName) f.push(["firstName", "Gib deinen Vornamen ein."]);
+      if (!d.lastName) f.push(["lastName", "Gib deinen Nachnamen ein."]);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) f.push(["email", "Gib eine E-Mail-Adresse mit @ ein, z. B. name@beispiel.de."]);
+      if (d.phone.replace(/\D/g, "").length < 6) f.push(["phone", "Gib deine Mobilnummer ein, z. B. +49 171 1234567."]);
+      if (!d.gender) f.push(["gender", "Wähl ein Geschlecht aus."]);
       if (!/^\d(\.\d{1,2})?$/.test(d.level) || Number(d.level) > 7)
         f.push(["level", "Gib dein Playtomic-Level als Zahl zwischen 0 und 7 ein, z. B. 2,5."]);
-      if (!d.abmeldung) f.push(["abmeldung", "Bestätige, dass du dich abmeldest, falls du nicht kommen kannst."]);
-      if (!d.datenschutz) f.push(["datenschutz", "Stimm der Datenschutzerklärung zu."]);
+      if (!d.cancellationPromise) f.push(["cancellationPromise", "Bestätige, dass du dich abmeldest, falls du nicht kommen kannst."]);
+      if (!d.privacy) f.push(["privacy", "Stimm der Datenschutzerklärung zu."]);
       return f;
     }
 
-    const feldVon = (name: string) => form.querySelector<HTMLElement>(`[data-field="${name}"]`)!;
-    const eingabeVon = (name: string) => feldVon(name).querySelector<HTMLElement>("input, select, textarea")!;
+    const feldVon = (name: string) => form.querySelector<HTMLElement>(`[data-field="${name}"]`);
+    const eingabeVon = (name: string) => feldVon(name)?.querySelector<HTMLElement>("input, select, textarea") ?? null;
 
     function setzeFehler(name: string, text: string | null) {
-      const meldung = feldVon(name).querySelector<HTMLElement>("[data-error]")!;
+      const meldung = feldVon(name)?.querySelector<HTMLElement>("[data-error]");
       const eingabe = eingabeVon(name);
+      if (!meldung || !eingabe) return;
       if (text) {
         eingabe.setAttribute("aria-invalid", "true");
         meldung.textContent = "Fehler: " + text;
@@ -446,14 +411,14 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
       box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    function zeigeErgebnis(r: Antwort) {
-      const box = el(`[data-ergebnis="${r.status === "Bestätigt" ? "Bestätigt" : "Warteliste"}"]`);
+    function zeigeErgebnis(r: Anmeldung) {
+      const box = el(`[data-ergebnis="${r.status}"]`);
       const vorname = box.querySelector("[data-vorname]");
-      if (vorname && r.vorname) vorname.textContent = ", " + r.vorname;
+      if (vorname && r.firstName) vorname.textContent = ", " + r.firstName;
       const position = box.querySelector("[data-position]");
       if (position && r.position) position.textContent = ", Platz " + r.position;
       formularCard.hidden = true;
-      plaetze.hidden = true;
+      zaehler.hidden = true;
       box.hidden = false;
       box.focus({ preventScroll: true });
       box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -464,43 +429,36 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
       serverFehler.innerHTML = "";
       const d = lese();
       const fehlerListe = pruefe(d);
-      form.querySelectorAll<HTMLElement>("[data-field]").forEach((f) => {
-        if (f.querySelector("[data-error]")) setzeFehler(f.dataset.field!, null);
-      });
+      form.querySelectorAll<HTMLElement>("[data-field]").forEach((f) => setzeFehler(f.dataset.field!, null));
       if (fehlerListe.length) {
         fehlerListe.forEach(([name, text]) => setzeFehler(name, text));
-        eingabeVon(fehlerListe[0][0]).focus();
+        eingabeVon(fehlerListe[0][0])?.focus();
         return;
       }
 
       absenden.disabled = true;
       absenden.textContent = "Wird gesendet …";
       try {
-        let r: Antwort;
-        if (DEMO) {
-          await new Promise((res) => setTimeout(res, 700));
-          r = istVoll
-            ? { ok: true, status: "Warteliste", position: 3, vorname: d.vorname }
-            : { ok: true, status: "Bestätigt", vorname: d.vorname };
-        } else {
-          // Body als String → Content-Type text/plain → kein CORS-Preflight bei Apps Script
-          const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(d) });
-          r = await res.json();
-        }
-        if (!r.ok) {
-          zeigeServerFehler(r.error || "Versuch es bitte noch einmal.");
-          ladePlaetze();
+        const r = await api<Anmeldung>(`/${EVENT}/register`, { method: "POST", body: d });
+        if (r.ok) {
+          zeigeErgebnis(r);
           return;
         }
-        zeigeErgebnis(r);
-      } catch {
-        zeigeServerFehler("Die Verbindung hat nicht geklappt. Prüf deine Internetverbindung und versuch es noch einmal.");
+        if (r.fields) {
+          // Feldfehler vom Worker an die Felder schreiben
+          const namen = Object.keys(r.fields);
+          namen.forEach((name) => setzeFehler(name, r.fields![name]));
+          eingabeVon(namen[0])?.focus();
+          return;
+        }
+        zeigeServerFehler(r.error);
+        ladeStatus();
       } finally {
         absenden.disabled = false;
-        absenden.textContent = istVoll ? LABEL_VOLL : LABEL_FREI;
+        absenden.textContent = LABEL;
       }
     });
 
-    ladePlaetze();
+    ladeStatus();
   }
 </script>
