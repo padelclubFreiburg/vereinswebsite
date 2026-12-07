@@ -30,8 +30,7 @@ Am 25.07. laden wir euch gemeinsam mit Black Forest Padel zu einem unvergesslich
 | **Highlight** | Tombola mit attraktiven Preisen, u. a. einer **Robinson-Reise, gesponsert von Reiseloft** |
 | **Anmeldeschluss** | 22. Juli |
  
-**[→ Jetzt anmelden: Americano mit Tombola](https://www.padelclub-freiburg.de/anmeldung)**
-⚠️ Plätze sind limitiert.
+Die Anmeldung ist geschlossen.
  
 ### 2️⃣ One-Point-Challenge
 | | |
@@ -42,8 +41,7 @@ Am 25.07. laden wir euch gemeinsam mit Black Forest Padel zu einem unvergesslich
 | **Teilnahmegebühr** | 20 € pro Team |
 | **Anmeldeschluss** | 22. Juli |
  
-**[→ Jetzt anmelden: One-Point-Challenge](https://www.padelclub-freiburg.de/one-game-challenge)**
-⚠️ Plätze sind limitiert.
+Die Anmeldung ist geschlossen.
  
 Egal ob Anfänger oder erfahrener Spieler: Bei der One-Game-Challenge kann jeder mitmachen und sich die Chance auf das Preisgeld sichern. Beide Events laufen unabhängig voneinander — ihr könnt bei einem, dem anderen oder bei beiden dabei sein.
  

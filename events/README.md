@@ -114,8 +114,8 @@ Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafü
 
 ## Erweitern: Bezahlung und mehr
 
-- **Bezahlung (Stripe):** neuer Status `payment_pending` (Migration), bei der Anmeldung eine Stripe-Checkout-Session anlegen, ein Webhook (`POST /api/events/stripe-webhook`, Secret als Worker-Secret) setzt nach Zahlung auf `confirmed`/`registered` und legt die Mail in die Outbox. Vorlage für Checkout und Webhook: `functions/api/_lib/stripe.js` (älteres Americano).
-- **Mitgliederprüfung:** `functions/api/_lib/easyverein.js` zeigt den Abgleich mit easyVerein.
+- **Bezahlung (Stripe):** neuer Status `payment_pending` (Migration: SQLite kann die CHECK-Regel nicht ändern, die Tabelle muss neu angelegt und umkopiert werden), Spalten für Betrag und Stripe-Sitzung. Bei der Anmeldung eine Stripe-Checkout-Session anlegen; ein Webhook (`POST /api/events/stripe-webhook`, Secret als Worker-Secret) setzt nach der Zahlung den Status und legt die Mail in die Outbox. Vorlage: PCF Liga, `app/src/server/payment/` (Provider, Checkout, Webhook) und ADR 0020 dort.
+- **Mitgliederprüfung (easyVerein):** Vorlage in der PCF Liga, `app/src/server/membership/easyverein.ts` und ADR 0021 dort. Die alte Pages Function dafür ist entfernt (Git-Verlauf vor dem Commit „Alte Eventseiten entfernt“).
 - **Turnier-App:** Ein anderer Worker im Vereinskonto kann dieselbe D1 binden (gleiche `database_id`) und z. B. `SELECT first_name, last_name, gender, level FROM registration WHERE event_id = ? AND status = 'confirmed'` lesen. Nur lesen; geschrieben wird nur über diesen Worker.
 
 ## Datenschutz
