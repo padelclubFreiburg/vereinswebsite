@@ -11,6 +11,9 @@ import { processOutbox } from "./mail/outbox";
 import { RETENTION_CRON, runRetention } from "./retention";
 import { route } from "./routes";
 
+// RPC für die Turnier-App (Service Binding, siehe src/rpc.ts)
+export { EventsRpc } from "./rpc";
+
 // Fehler in der Event-Konfiguration fallen sofort auf (Tests und erster Aufruf), nicht erst bei der Anmeldung.
 const configProblems = validateEvents([...EVENTS, ...DEV_EVENTS]);
 

@@ -240,3 +240,25 @@ describe("Speicherfristen", () => {
     expect(retentionCutoffs(new Date("2028-02-29T12:00:00.000Z")).registrations.toISOString()).toBe("2023-03-01T12:00:00.000Z");
   });
 });
+
+describe("RPC für die Turnier-App", () => {
+  it("gibt nur die nötigen Felder weiter, keine Kontaktdaten", async () => {
+    const { toParticipant } = await import("../src/rpc-data");
+    const row = {
+      id: "r1",
+      first_name: "Anna",
+      last_name: "Muster",
+      gender: "Weiblich",
+      level: 3.25,
+      status: "confirmed" as const,
+      rank: 4,
+      seeded: 1,
+      email: "anna@example.org",
+      phone: "0761 123",
+      note: "geheim",
+    };
+    const p = toParticipant(row);
+    expect(p).toEqual({ registrationId: "r1", firstName: "Anna", lastName: "Muster", gender: "Weiblich", level: 3.25, status: "confirmed", rank: 4, seeded: true });
+    expect(JSON.stringify(p)).not.toMatch(/example|0761|geheim/);
+  });
+});
