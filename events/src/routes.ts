@@ -7,6 +7,8 @@
  *   POST /api/events/:id/register
  *   GET  /api/events/registration?t=…      (Abmeldeseite: Was steht an?)
  *   POST /api/events/cancel                 { token }
+ *   GET  /api/events/invitation?t=…        (Anmeldeseite: Gilt die Einladung?)
+ *   POST /api/events/:id/register           mit { invitation } auch nach Anmeldeschluss (README.md, „Einladungen“)
  *
  * Admin (Cloudflare Access):
  *   GET  /api/events/admin/events
@@ -14,6 +16,8 @@
  *   POST /api/events/admin/events/:id/registrations/:rid   { action, note? }
  *   POST /api/events/admin/events/:id/draw | reset-draw | publish | fill | test-mail | retry-mails
  *   GET  /api/events/admin/events/:id/export.csv
+ *   POST /api/events/admin/events/:id/invitations                 { label? }
+ *   POST /api/events/admin/events/:id/invitations/:iid/revoke
  */
 import { eventsFor, findEvent } from "./config/events";
 import type { EventConfig } from "./config/types";
@@ -27,17 +31,20 @@ import {
   adminAction,
   adminDetail,
   cancelByToken,
+  createInvitation,
   drawLottery,
   eventSummary,
   exportRows,
   fillFreeSpots,
   lookupByToken,
+  lookupInvitation,
   publicStatus,
   publishResult,
   queueTestMail,
   register,
   resetDraw,
   retryFailedMails,
+  revokeInvitation,
   type AdminAction,
 } from "./registrations";
 
@@ -75,6 +82,13 @@ export async function route(request: Request, ctx: Ctx): Promise<Response> {
         const csv = toCsv(await exportRows(ctx, event));
         return text(csv, "text/csv; charset=utf-8", { "Content-Disposition": `attachment; filename="${event.id}-anmeldungen.csv"` });
       }
+      if (a3 === "invitations" && method === "POST") {
+        if (!a4) {
+          const body = await readJson(request);
+          return json(await createInvitation(ctx, event, actor, body.label));
+        }
+        if (rest[5] === "revoke") return json(await revokeInvitation(ctx, event, a4, actor));
+      }
       if (a3 === "registrations" && a4 && method === "POST") {
         const body = await readJson(request);
         const action = body.action as AdminAction;
@@ -107,6 +121,9 @@ export async function route(request: Request, ctx: Ctx): Promise<Response> {
   }
   if (rest[0] === "registration" && rest.length === 1 && method === "GET") {
     return json(await lookupByToken(ctx, url.searchParams.get("t")));
+  }
+  if (rest[0] === "invitation" && rest.length === 1 && method === "GET") {
+    return json(await lookupInvitation(ctx, url.searchParams.get("t")));
   }
   if (rest[0] === "cancel" && rest.length === 1 && method === "POST") {
     const body = await readJson(request);

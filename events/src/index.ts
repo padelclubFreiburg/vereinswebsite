@@ -42,7 +42,7 @@ export default {
     if (controller.cron === RETENTION_CRON) {
       executionCtx.waitUntil(
         runRetention(env, new Date()).then((r) =>
-          console.log(`Speicherfristen: ${r.registrations} Anmeldungen, ${r.auditEntries} Protokolleinträge, ${r.mails} Mails, ${r.eventStates} Event-Zustände gelöscht`),
+          console.log(`Speicherfristen: ${r.registrations} Anmeldungen, ${r.auditEntries} Protokolleinträge, ${r.mails} Mails, ${r.eventStates} Event-Zustände, ${r.invitations} Einladungen gelöscht`),
         ),
       );
       return;

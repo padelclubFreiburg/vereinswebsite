@@ -39,4 +39,21 @@ export const DEV_EVENTS: readonly EventConfig[] = [
       contact: "das Test-Team",
     },
   },
+  {
+    // Für Einladungen: Anmeldung schon zu, Plätze nach Reihenfolge, Abmeldefrist weit in der Zukunft.
+    id: "test-einladung",
+    name: "Test-Americano (Einladung)",
+    mode: "first_come",
+    capacity: 2,
+    registrationClosesAt: "2026-01-01T00:00:00+01:00",
+    cancellationDeadline: "2098-12-31T23:59:59+01:00",
+    pagePath: "/winter-americano",
+    texts: {
+      date: "Samstag, 1.1.2099",
+      schedule: "Spielzeit 10:00–12:00 Uhr",
+      location: "Testplatz",
+      format: "Testformat.",
+      contact: "das Test-Team",
+    },
+  },
 ];

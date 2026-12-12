@@ -12,7 +12,7 @@ export function eventsFor(env: Pick<Env, "ENVIRONMENT">): readonly EventConfig[]
 }
 
 /** Diese ids sind Pfade der API und dürfen keine Event-id sein. */
-const RESERVED_IDS = new Set(["admin", "health", "registration", "cancel"]);
+const RESERVED_IDS = new Set(["admin", "health", "registration", "cancel", "invitation"]);
 
 export function validateEvents(events: readonly EventConfig[]): string[] {
   const problems: string[] = [];

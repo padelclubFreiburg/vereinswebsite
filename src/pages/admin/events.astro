@@ -40,6 +40,14 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
           <div class="mt-4" role="status" aria-live="polite" data-meldung></div>
         </section>
 
+        <section class="mt-10" aria-labelledby="einladungen-titel">
+          <h2 id="einladungen-titel" class="type-h3">Einladungen zum Nachmelden</h2>
+          <p class="type-body mt-1" data-einladungen-hinweis></p>
+          <div class="mt-4 flex flex-wrap gap-3" data-einladungen-aktionen></div>
+          <div class="mt-4" data-einladung-neu></div>
+          <ul class="mt-4 divide-y divide-border rounded-lg border border-border bg-white" data-einladungen-liste hidden></ul>
+        </section>
+
         <section class="mt-10" aria-labelledby="mails-titel">
           <h2 id="mails-titel" class="type-h3">Mails</h2>
           <p class="type-body mt-1" data-mails></p>
@@ -129,6 +137,21 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
     registrations: Reg[];
     mails: Record<"pending" | "sent" | "skipped" | "failed", number>;
     failedMails: { id: string; template: string; recipient: string; attempts: number; last_error: string | null }[];
+    invitations: Invitation[];
+  };
+  type Invitation = {
+    id: string;
+    label: string | null;
+    state: "open" | "used" | "revoked" | "expired";
+    url: string;
+    expiresAt: string;
+    createdAt: string;
+    createdBy: string;
+    usedAt: string | null;
+    usedBy: string | null;
+    registrationStatus: keyof Counts | null;
+    revokedAt: string | null;
+    revokedBy: string | null;
   };
 
   const el = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -254,6 +277,120 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
     box.replaceChildren(...knoepfe);
   }
 
+
+  const EINLADUNG_STATUS: Record<Invitation["state"], string> = { open: "Offen", used: "Eingelöst", revoked: "Zurückgezogen", expired: "Abgelaufen" };
+
+  function whatsappLink(e: Summary, url: string, expiresAt: string): string {
+    const text = `Hallo! Hier ist dein persönlicher Link zur Anmeldung fürs ${e.name} (${e.date}):\n${url}\nDer Link gilt nur für dich und nur einmal, bis ${formatBerlin(expiresAt)} Uhr.`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+
+  async function kopiere(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      meldung("success", "Link kopiert.");
+    } catch {
+      prompt("Link zum Kopieren:", url);
+    }
+  }
+
+  function linkKnoepfe(e: Summary, inv: { url: string; expiresAt: string }): HTMLElement[] {
+    const copy = node("button", BTN_ROW, "Link kopieren");
+    copy.type = "button";
+    copy.addEventListener("click", () => kopiere(inv.url));
+    const wa = node("a", BTN_ROW, "Per WhatsApp senden") as HTMLAnchorElement;
+    wa.href = whatsappLink(e, inv.url, inv.expiresAt);
+    wa.target = "_blank";
+    wa.rel = "noopener";
+    return [copy, wa];
+  }
+
+  function zeigeEinladungen(d: Detail) {
+    const e = d.event;
+    const frist = new Date(e.cancellationDeadline);
+    const offen = new Date() <= frist;
+    const vorLosung = e.mode === "lottery" && ["upcoming", "registration", "closed"].includes(e.phase);
+    el("[data-einladungen-hinweis]").textContent = offen
+      ? `Mit einem persönlichen Link meldet sich eine Person auch nach Anmeldeschluss an. Jeder Link gilt für eine Anmeldung und bis zur Abmeldefrist (${formatBerlin(e.cancellationDeadline)}). ${
+          vorLosung
+            ? "Vor der Losung kommt die Person in den Lostopf und ist gesetzt."
+            : e.phase === "drawn"
+              ? "Eingelöst werden kann der Link erst, wenn das Ergebnis veröffentlicht ist."
+              : "Ist ein Platz frei, ist die Person direkt dabei und bekommt die Mail „Du bist dabei“, sonst kommt sie auf die Warteliste."
+        }`
+      : `Die Abmeldefrist ist vorbei, neue Einladungen gehen nicht mehr. Nachmeldungen trägst du jetzt direkt in der Turnier-App ein.`;
+
+    const aktionen = el("[data-einladungen-aktionen]");
+    aktionen.replaceChildren();
+    if (offen) {
+      const b = node("button", BTN_PRIMARY, "Einladung erstellen");
+      b.type = "button";
+      b.addEventListener("click", async () => {
+        const label = prompt("Für wen ist die Einladung? (Notiz, nur hier im Admin sichtbar, z. B. „Anna M.“)", "");
+        if (label === null) return;
+        b.disabled = true;
+        const r = await api<{ id: string; url: string; expiresAt: string; label: string | null }>(`/admin/events/${eventId}/invitations`, { method: "POST", body: { label } });
+        b.disabled = false;
+        if (!r.ok) return meldung("danger", "Fehler: Die Einladung wurde nicht erstellt.", r.error);
+        await laden();
+        const box = node("div", "rounded-sm border border-border border-l-4 border-l-success bg-white px-6 py-4 text-base leading-6");
+        box.setAttribute("role", "status");
+        box.append(node("p", "font-semibold", `Erfolg: Einladung${r.label ? ` für ${r.label}` : ""} erstellt.`));
+        box.append(node("p", "mt-1", "Schick den Link an die Person. Er gilt nur einmal."));
+        const feld = node("input", "mt-3 block min-h-touch w-full rounded-sm border border-field-border bg-white px-3 py-2 text-base") as HTMLInputElement;
+        feld.readOnly = true;
+        feld.value = r.url;
+        feld.setAttribute("aria-label", "Einladungslink");
+        feld.addEventListener("focus", () => feld.select());
+        const knoepfe = node("div", "mt-3 flex flex-wrap gap-2");
+        knoepfe.append(...linkKnoepfe(d.event, r));
+        box.append(feld, knoepfe);
+        el("[data-einladung-neu]").replaceChildren(box);
+        feld.focus();
+      });
+      aktionen.append(b);
+    }
+
+    const liste = el("[data-einladungen-liste]");
+    liste.hidden = d.invitations.length === 0;
+    liste.replaceChildren(
+      ...d.invitations.map((inv) => {
+        const li = node("li", "flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between");
+        const text = node("div", "min-w-0");
+        const kopf = node("p", "flex flex-wrap items-center gap-2");
+        kopf.append(
+          node("span", "font-semibold", inv.label ?? "Ohne Notiz"),
+          node(
+            "span",
+            `rounded-sm px-3 py-1 text-sm font-semibold whitespace-nowrap ${inv.state === "open" ? "bg-primary-tint text-primary-dark" : "border border-border bg-neutrallight text-text-muted"}`,
+            EINLADUNG_STATUS[inv.state],
+          ),
+        );
+        const details =
+          inv.state === "used"
+            ? `Eingelöst von ${inv.usedBy ?? "–"}${inv.registrationStatus ? ` (${STATUS_LABEL[inv.registrationStatus]})` : ""} am ${formatBerlin(inv.usedAt)}`
+            : inv.state === "revoked"
+              ? `Zurückgezogen am ${formatBerlin(inv.revokedAt)} von ${inv.revokedBy}`
+              : inv.state === "expired"
+                ? `Abgelaufen am ${formatBerlin(inv.expiresAt)}`
+                : `Gültig bis ${formatBerlin(inv.expiresAt)}`;
+        text.append(kopf, node("p", "mt-1 text-text-muted", `${details} · erstellt ${formatBerlin(inv.createdAt)} von ${inv.createdBy}`));
+        li.append(text);
+        if (inv.state === "open") {
+          const knoepfe = node("div", "flex flex-wrap gap-2");
+          const weg = node("button", BTN_ROW, "Zurückziehen");
+          weg.type = "button";
+          weg.addEventListener("click", () =>
+            aktion(`/invitations/${inv.id}/revoke`, {}, () => "Einladung zurückgezogen. Der Link gilt nicht mehr.", `Einladung${inv.label ? ` für ${inv.label}` : ""} zurückziehen? Der Link funktioniert danach nicht mehr.`),
+          );
+          knoepfe.append(...linkKnoepfe(e, inv), weg);
+          li.append(knoepfe);
+        }
+        return li;
+      }),
+    );
+  }
+
   function zeigeMails(d: Detail) {
     const m = d.mails;
     el("[data-mails]").textContent = `${m.sent} verschickt, ${m.pending} in Warteschlange, ${m.failed} fehlgeschlagen${m.skipped ? `, ${m.skipped} übersprungen (Status hatte sich geändert)` : ""}.`;
@@ -372,6 +509,7 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
     el("[data-inhalt]").hidden = false;
     zeigeKopf(r);
     zeigeAktionen(r);
+    zeigeEinladungen(r);
     zeigeMails(r);
     zeigeListe();
   }
@@ -380,6 +518,7 @@ const hinweis = "rounded-sm border border-border border-l-4 bg-white px-6 py-4 t
     eventId = (ev.target as HTMLSelectElement).value;
     history.replaceState(null, "", `?event=${encodeURIComponent(eventId)}`);
     el("[data-meldung]").replaceChildren();
+    el("[data-einladung-neu]").replaceChildren();
     laden();
   });
   el("#suche").addEventListener("input", zeigeListe);

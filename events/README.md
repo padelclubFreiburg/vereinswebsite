@@ -31,6 +31,16 @@ Abmelden per Link geht bis zur Abmeldefrist. Danach zeigt die Abmeldeseite die K
 3. **Veröffentlichen und Mails senden.** Wer zwischen Losung und Veröffentlichung abgesagt hat, wird vorher aufgefüllt.
 4. **Danach:** Absagen laufen automatisch. Wer von der Warteliste trotzdem fest dazu soll: **Bestätigen** (auch über die Platzzahl hinaus). **Freie Plätze auffüllen** nach einer Erhöhung der Platzzahl. **CSV herunterladen** für die Gruppeneinteilung (Level, Geschlecht).
 
+## Einladungen (Nachmelden nach Anmeldeschluss)
+
+Im Admin unter **„Einladungen zum Nachmelden“**: **Einladung erstellen** (Notiz „für wen“, nur im Admin sichtbar) → persönlicher Link `<pagePath>?einladung=<token>`, mit **Link kopieren** oder **Per WhatsApp senden** weitergeben.
+
+- Der Link öffnet das normale Anmeldeformular, **auch nach Anmeldeschluss**. Gleiche Felder, gleiche Prüfung, gleiche Mails, deshalb kommt die Person auch normal in die Turnier-App.
+- Er gilt für **genau eine Anmeldung** und **bis zur Abmeldefrist** des Events. Danach lassen sich keine Einladungen mehr erstellen.
+- **Platz:** nach der Veröffentlichung (bzw. im Modus `first_come`) sofort „dabei“, solange `confirmed < capacity`, sonst ans Ende der Warteliste. Vor der Losung kommt die Person in den Lostopf und ist gesetzt. Zwischen Losung und Veröffentlichung lässt sich der Link nicht einlösen.
+- Liste mit Status (offen, eingelöst von …, zurückgezogen, abgelaufen); offene Einladungen lassen sich **zurückziehen**.
+- Technik: Tabelle `invitation` (Migration `0002_einladungen.sql`), Regeln in `src/domain/invitation.ts`, Einlösen und Anmelden in einem D1-Batch (die Anmeldung entsteht nur, wenn die Einladung in diesem Moment offen ist; gleichzeitiges Einlösen ist getestet). Die Anmeldung trägt `extra = {"invitation":true}`, das Protokoll `angemeldet-per-einladung`.
+
 Jede Aktion steht mit der Admin-Adresse im `audit_log`. Unter „Mails“ steht, was verschickt ist, was noch in der Warteschlange liegt und was nach 5 Versuchen fehlgeschlagen ist (Knopf „erneut senden“).
 
 ## Einrichtung (einmalig, Fabio im Dashboard)
@@ -81,8 +91,10 @@ Zeitpunkte (Anmeldeschluss, Fristen) lassen sich lokal mit dem Header `X-Test-No
 | `POST /api/events/:id/register` | Anmeldung (JSON: `firstName, lastName, email, phone, gender, level, note, cancellationPromise, privacy, website`; optional `photoConsent`, wird gespeichert, aber im Admin und in der CSV derzeit nicht angezeigt, weil das Winter-Americano keine Foto-Einwilligung abfragt) |
 | `GET /api/events/registration?t=…` | Abmeldeseite: Event, Vorname, Status, ob Abmelden geht |
 | `POST /api/events/cancel` | Abmelden (`{ token }`) |
+| `GET /api/events/invitation?t=…` | Anmeldeseite: Gilt die Einladung? (`placement`: `assign`, `seed`, `blocked`; freie Plätze, Ablauf) |
+| `POST /api/events/:id/register` mit `invitation` | Anmeldung über eine Einladung, auch nach Anmeldeschluss |
 
-Admin (Cloudflare Access): `GET /api/events/admin/events`, `GET /api/events/admin/events/:id`, `POST …/:id/registrations/:rid` (`action`: `seed`, `unseed`, `exclude`, `cancel`, `reinstate`, `confirm`, `note`), `POST …/:id/draw | reset-draw | publish | fill | test-mail | retry-mails`, `GET …/:id/export.csv`.
+Admin (Cloudflare Access): `GET /api/events/admin/events`, `GET /api/events/admin/events/:id`, `POST …/:id/registrations/:rid` (`action`: `seed`, `unseed`, `exclude`, `cancel`, `reinstate`, `confirm`, `note`), `POST …/:id/draw | reset-draw | publish | fill | test-mail | retry-mails`, `GET …/:id/export.csv`, `POST …/:id/invitations` (`{ label? }`), `POST …/:id/invitations/:iid/revoke`. Die Einladungen stehen in `GET …/:id` unter `invitations`.
 
 ### RPC für andere Worker
 
@@ -109,7 +121,7 @@ migrations/                 D1-Schema (wrangler d1 migrations)
 src/index.ts                Einstieg (fetch, Cron)
 src/routes.ts               Routen
 src/registrations.ts        anmelden, abmelden, nachrücken, losen, veröffentlichen, Admin-Aktionen
-src/domain/                 reine Logik: Phasen, Losung, Prüfung der Eingaben
+src/domain/                 reine Logik: Phasen, Losung, Prüfung der Eingaben, Einladungen
 src/config/                 Events (eine Datei je Event), events.ts (Liste), dev-events.ts (nur lokal)
 src/mail/                   Vorlagen, Provider (Email Sending / Konsole), Outbox mit Wiederholung
 src/admin/access.ts         Prüfung des Cloudflare-Access-Tokens
@@ -123,7 +135,7 @@ Auf der Website: `src/pages/winter-americano.astro`, `src/pages/abmelden.astro`,
 ## Neues Event
 
 1. `src/config/<event-id>.ts` nach dem Vorbild von `winter-americano-2026.ts` anlegen (Modus, Plätze, Fristen mit Zeitzone, Texte für die Mails) und in `src/config/events.ts` eintragen. `npm test` prüft die Konfiguration.
-2. Anmeldeseite auf der Website bauen: `src/pages/winter-americano.astro` kopieren, `EVENT_ID` und Texte anpassen, neue Seite in `NICHT_IN_SITEMAP` (`astro.config.mjs`) eintragen, wenn sie nur intern geteilt wird.
+2. Anmeldeseite auf der Website bauen: `src/pages/winter-americano.astro` kopieren, `EVENT_ID` und Texte anpassen, neue Seite in `NICHT_IN_SITEMAP` (`astro.config.mjs`) eintragen, wenn sie nur intern geteilt wird. Die Einladungen (`?einladung=…`) funktionieren mit der kopierten Seite ohne Änderung; `pagePath` in der Konfiguration muss zur Seite passen, er steht im Einladungslink.
 3. Abmeldeseite und Admin funktionieren für alle Events ohne Änderung.
 
 Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafür `validateRegistration` erweitern.
@@ -141,6 +153,7 @@ Weitere Formularfelder speichert die Spalte `extra` (JSON) ohne Migration; dafü
 - **Speicherfristen, automatisch** (täglicher Cron 2:30 UTC, `src/retention.ts`):
   - Anmeldungen und Änderungsprotokoll 5 Jahre nach der Anmeldung, also spätestens 5 Jahre nach der Veranstaltung (Entscheidung Fabio, 7.12.2026)
   - erledigte Mails der Outbox (mit Empfängeradresse) nach 90 Tagen
+  - Einladungen (Notiz, wer sie erstellt hat) 5 Jahre nach dem Erstellen
   - Ändert sich eine Frist, auch die Datenschutzerklärung anpassen.
 - Früher löschen geht per Hand in der D1-Konsole, z. B. für ein Event:
-  `DELETE FROM mail_outbox WHERE event_id = '…'; DELETE FROM audit_log WHERE event_id = '…'; DELETE FROM registration WHERE event_id = '…';`
+  `DELETE FROM mail_outbox WHERE event_id = '…'; DELETE FROM audit_log WHERE event_id = '…'; DELETE FROM invitation WHERE event_id = '…'; DELETE FROM registration WHERE event_id = '…';`
