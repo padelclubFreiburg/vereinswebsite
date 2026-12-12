@@ -262,3 +262,30 @@ describe("RPC für die Turnier-App", () => {
     expect(JSON.stringify(p)).not.toMatch(/example|0761|geheim/);
   });
 });
+
+describe("Einladungen", () => {
+  it("Zustand: offen, abgelaufen, eingelöst, zurückgezogen", async () => {
+    const { invitationState } = await import("../src/domain/invitation");
+    const exp = "2026-12-17T22:59:59.000Z";
+    expect(invitationState({ status: "open", expires_at: exp }, new Date("2026-12-12T10:00:00Z"))).toBe("open");
+    expect(invitationState({ status: "open", expires_at: exp }, new Date("2026-12-18T00:00:00Z"))).toBe("expired");
+    expect(invitationState({ status: "used", expires_at: exp }, new Date("2026-12-18T00:00:00Z"))).toBe("used");
+    expect(invitationState({ status: "revoked", expires_at: exp }, new Date("2026-12-12T00:00:00Z"))).toBe("revoked");
+  });
+  it("Platzvergabe je Modus und Phase", async () => {
+    const { invitationPlacement } = await import("../src/domain/invitation");
+    expect(invitationPlacement({ mode: "lottery" }, "published")).toBe("assign");
+    expect(invitationPlacement({ mode: "lottery" }, "drawn")).toBe("blocked");
+    expect(invitationPlacement({ mode: "lottery" }, "closed")).toBe("seed");
+    expect(invitationPlacement({ mode: "lottery" }, "registration")).toBe("seed");
+    expect(invitationPlacement({ mode: "first_come" }, "closed")).toBe("assign");
+  });
+  it("läuft zur Abmeldefrist ab, Link zeigt auf die Anmeldeseite", async () => {
+    const { invitationExpiry, invitationUrl, looksLikeToken } = await import("../src/domain/invitation");
+    expect(invitationExpiry(wa)).toBe("2026-12-17T22:59:59.000Z");
+    expect(invitationUrl("https://www.padelclub-freiburg.de/", wa, "abc_DEF-123")).toBe("https://www.padelclub-freiburg.de/winter-americano?einladung=abc_DEF-123");
+    expect(looksLikeToken("kurz")).toBe(false);
+    expect(looksLikeToken("x".repeat(32))).toBe(true);
+    expect(looksLikeToken("x".repeat(31) + "'")).toBe(false);
+  });
+});

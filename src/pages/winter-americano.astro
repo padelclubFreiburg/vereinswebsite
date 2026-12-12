@@ -199,6 +199,12 @@ const stark = "font-semibold text-neutraldark";
           <p class="mt-1" data-geschlossen-text>Fragen? Schreib Fabio oder Dino in der WhatsApp-Community.</p>
         </div>
 
+        <!-- Persönliche Einladung (?einladung=…): Formular auch nach Anmeldeschluss, siehe events/README.md -->
+        <div class:list={[hinweis, "mt-6 border-l-secondary"]} data-einladung hidden>
+          <p class="font-semibold">Info: Persönliche Einladung</p>
+          <p class="mt-1" data-einladung-text></p>
+        </div>
+
         <div class="mt-6 rounded-lg border border-border bg-neutrallight px-6 py-8" data-formular-card>
           <form id="anmeldeformular" novalidate data-event={EVENT_ID} class="grid gap-6">
             <div class="grid gap-6 sm:grid-cols-2">
@@ -312,10 +318,11 @@ const stark = "font-semibold text-neutraldark";
 </Layout>
 
 <script>
-  import { api } from "@/lib/events-api";
+  import { api, formatBerlin } from "@/lib/events-api";
 
   type Status = { phase: string; open: boolean; capacity: number; registrations: number; confirmed: number; waitlist: number; free: number; mode: string };
   type Anmeldung = { status: "registered" | "confirmed" | "waitlist"; position: number | null; firstName: string };
+  type Einladung = { eventId: string; expiresAt: string; placement: "assign" | "seed" | "blocked"; free: number };
 
   const form = document.getElementById("anmeldeformular") as HTMLFormElement | null;
   if (form) {
@@ -327,8 +334,42 @@ const stark = "font-semibold text-neutraldark";
     const absenden = el<HTMLButtonElement>("[data-absenden]");
     const LABEL = absenden.textContent?.trim() ?? "Melde dich an";
 
+    // Persönliche Einladung aus dem Link (?einladung=…)
+    const EINLADUNG = new URLSearchParams(location.search).get("einladung")?.trim() || null;
+
+    function zeigeGeschlossen(text: string) {
+      zaehler.hidden = true;
+      formularCard.hidden = true;
+      el("[data-einladung]").hidden = true;
+      el("[data-geschlossen]").hidden = false;
+      el("[data-geschlossen-text]").textContent = text;
+    }
+
+    async function ladeEinladung(token: string) {
+      const r = await api<Einladung>(`/invitation?t=${encodeURIComponent(token)}`);
+      if (!r.ok) return zeigeGeschlossen(r.error);
+      if (r.eventId !== EVENT) return zeigeGeschlossen("Diese Einladung gehört zu einem anderen Event. Prüf den Link.");
+      const bis = `${formatBerlin(r.expiresAt)} Uhr`;
+      let text: string;
+      if (r.placement === "blocked") {
+        return zeigeGeschlossen("Die Plätze sind gerade ausgelost, das Ergebnis ist aber noch nicht verschickt. Probier deinen Link später noch einmal.");
+      } else if (r.placement === "seed") {
+        text = `Du bist eingeladen: Melde dich an, dann bekommst du bei der Losung sicher einen Platz. Der Link gilt nur für dich und nur einmal, bis ${bis}.`;
+      } else if (r.free > 0) {
+        text = `Du bist eingeladen, dich nachzumelden. Es ${r.free === 1 ? "ist noch 1 Platz" : `sind noch ${r.free} Plätze`} frei: Melde dich an, dann bist du direkt dabei. Der Link gilt nur für dich und nur einmal, bis ${bis}.`;
+      } else {
+        text = `Du bist eingeladen, dich nachzumelden. Gerade sind alle Plätze vergeben: Du kommst auf die Warteliste und rückst automatisch nach. Der Link gilt nur für dich und nur einmal, bis ${bis}.`;
+      }
+      zaehler.hidden = true;
+      el("[data-geschlossen]").hidden = true;
+      formularCard.hidden = false;
+      el("[data-einladung-text]").textContent = text;
+      el("[data-einladung]").hidden = false;
+    }
+
     // Zähler und offen/geschlossen. Nur Komfort: Klappt der Abruf nicht, bleibt das Formular nutzbar.
     async function ladeStatus() {
+      if (EINLADUNG) return ladeEinladung(EINLADUNG);
       const s = await api<Status>(`/${EVENT}/status`);
       if (!s.ok) return;
       if (!s.open) {
@@ -363,6 +404,7 @@ const stark = "font-semibold text-neutraldark";
       cancellationPromise: an("cancellationPromise"),
       privacy: an("privacy"),
       website: (form.elements.namedItem("website") as HTMLInputElement).value,
+      ...(EINLADUNG ? { invitation: EINLADUNG } : {}),
     });
     type Daten = ReturnType<typeof lese>;
 
@@ -430,6 +472,9 @@ const stark = "font-semibold text-neutraldark";
       if (position && r.position) position.textContent = ", Platz " + r.position;
       formularCard.hidden = true;
       zaehler.hidden = true;
+      el("[data-einladung]").hidden = true;
+      // Der Einladungslink ist jetzt verbraucht: aus der Adresszeile nehmen
+      if (EINLADUNG) history.replaceState(null, "", location.pathname);
       box.hidden = false;
       box.focus({ preventScroll: true });
       box.scrollIntoView({ behavior: "smooth", block: "center" });

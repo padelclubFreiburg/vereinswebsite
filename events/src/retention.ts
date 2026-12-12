@@ -4,6 +4,7 @@
  * - Anmeldungen und Änderungsprotokoll: 5 Jahre nach der Anmeldung, also spätestens 5 Jahre nach
  *   der Veranstaltung (Entscheidung Fabio, 7.12.2026)
  * - Mail-Outbox (Versandprotokoll mit Empfängeradresse): 90 Tage nach dem Anlegen, sobald erledigt
+ * - Einladungen (interne Notiz, wer sie erstellt hat): 5 Jahre nach dem Erstellen, wie die Anmeldungen
  *
  * Ändert sich eine Frist, auch die Datenschutzerklärung (src/pages/datenschutz.astro) anpassen.
  */
@@ -30,6 +31,7 @@ export interface RetentionResult {
   auditEntries: number;
   mails: number;
   eventStates: number;
+  invitations: number;
 }
 
 export async function runRetention(env: Env, now: Date): Promise<RetentionResult> {
@@ -46,7 +48,8 @@ export async function runRetention(env: Env, now: Date): Promise<RetentionResult
     db.prepare(`DELETE FROM registration WHERE created_at < ?1`).bind(reg),
     // Zustand der Losung enthält die Adresse des Admins
     db.prepare(`DELETE FROM event_state WHERE updated_at < ?1`).bind(reg),
+    db.prepare(`DELETE FROM invitation WHERE created_at < ?1`).bind(reg),
   ]);
   const changes = (i: number) => results[i]?.meta.changes ?? 0;
-  return { mails: changes(0) + changes(1), auditEntries: changes(2), registrations: changes(3), eventStates: changes(4) };
+  return { mails: changes(0) + changes(1), auditEntries: changes(2), registrations: changes(3), eventStates: changes(4), invitations: changes(5) };
 }

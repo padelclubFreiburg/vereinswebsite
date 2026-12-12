@@ -230,6 +230,54 @@ try {
   const fill = await call("POST", `/api/events/admin/events/${EV}/fill`, { now: T_CLOSED });
   check(fill.status === 200 && fill.json.promoted === 0, "Auffüllen ohne freie Plätze: 0");
 
+  console.log("\n== Einladungen (Nachmelden nach Anmeldeschluss)");
+  const tokenOf = (u) => new URL(u).searchParams.get("einladung");
+  let inv = await call("POST", `/api/events/admin/events/${EV}/invitations`, { body: { label: "für Gast 1" }, now: T_CLOSED });
+  check(inv.status === 200 && /\/winter-americano\?einladung=/.test(inv.json.url) && inv.json.expiresAt === "2026-12-17T22:59:59.000Z" && inv.json.label === "für Gast 1", "Einladung erstellt: Link, Ablauf zur Abmeldefrist, Notiz");
+  const invTok = tokenOf(inv.json.url);
+  let lk = await call("GET", `/api/events/invitation?t=${invTok}`, { now: T_CLOSED });
+  check(lk.status === 200 && lk.json.placement === "assign" && lk.json.eventId === EV && !("label" in lk.json), "Einladung gültig, Platz wird direkt vergeben, Notiz bleibt intern");
+  check((await call("GET", "/api/events/invitation?t=gibt-es-nicht-1234567890", { now: T_CLOSED })).status === 404, "unbekannte Einladung: 404");
+  check((await call("POST", `/api/events/${EV}/register`, { body: person(91), now: T_CLOSED })).status === 409, "ohne Einladung bleibt die Anmeldung zu");
+  let ri = await call("POST", `/api/events/${EV}/register`, { body: person(91, { invitation: invTok }), now: T_CLOSED });
+  check(ri.status === 200 && ri.json.status === "waitlist" && ri.json.position === 2 && ri.json.invitation === true, "mit Einladung nach Schluss angemeldet; alles voll → Warteliste Platz 2");
+  await waitFor(() => mailsTo(email(91)).some((m) => /^Warteliste/.test(m.subject)), "Mail „Warteliste“ an die eingeladene Person");
+  ri = await call("POST", `/api/events/${EV}/register`, { body: person(92, { invitation: invTok }), now: T_CLOSED });
+  check(ri.status === 410 && /schon für eine Anmeldung genutzt/.test(ri.json.error), "Einladung nur einmal einlösbar");
+  det = await detail();
+  const used = det.invitations.find((i) => i.label === "für Gast 1");
+  check(used.state === "used" && used.usedBy === "Vorname91 Nachname91" && used.registrationStatus === "waitlist", "Admin sieht: eingelöst von, Status der Anmeldung");
+
+  inv = await call("POST", `/api/events/admin/events/${EV}/invitations`, { body: {}, now: T_CLOSED });
+  const revTok = tokenOf(inv.json.url);
+  let rv = await call("POST", `/api/events/admin/events/${EV}/invitations/${inv.json.id}/revoke`, { now: T_CLOSED });
+  check(rv.status === 200, "Einladung zurückgezogen");
+  rv = await call("POST", `/api/events/admin/events/${EV}/invitations/${inv.json.id}/revoke`, { now: T_CLOSED });
+  check(rv.status === 409, "zweimal zurückziehen abgelehnt");
+  lk = await call("GET", `/api/events/invitation?t=${revTok}`, { now: T_CLOSED });
+  check(lk.status === 410 && /gilt nicht mehr/.test(lk.json.error), "zurückgezogene Einladung gilt nicht");
+  check((await call("POST", `/api/events/${EV}/register`, { body: person(93, { invitation: revTok }), now: T_CLOSED })).status === 410, "zurückgezogene Einladung: Anmeldung abgelehnt");
+  check((await call("POST", `/api/events/admin/events/${EV}/invitations`, { body: {}, now: T_LATE })).status === 409, "nach der Abmeldefrist keine neuen Einladungen");
+
+  const TI = "test-einladung";
+  check((await call("POST", `/api/events/${TI}/register`, { body: person(94) })).status === 409, "test-einladung: Anmeldung ohne Einladung zu");
+  const tiTok = [];
+  for (let k = 0; k < 4; k++) tiTok.push(tokenOf((await call("POST", `/api/events/admin/events/${TI}/invitations`, { body: { label: `T${k}` } })).json.url));
+  const r1 = await call("POST", `/api/events/${TI}/register`, { body: person(94, { invitation: tiTok[0] }) });
+  const r2 = await call("POST", `/api/events/${TI}/register`, { body: person(95, { invitation: tiTok[1] }) });
+  const r3 = await call("POST", `/api/events/${TI}/register`, { body: person(96, { invitation: tiTok[2] }) });
+  check(r1.json.status === "confirmed" && r2.json.status === "confirmed" && r3.json.status === "waitlist" && r3.json.position === 1, "freie Plätze: direkt dabei, danach Warteliste");
+  await waitFor(() => mailsTo(email(94)).some((m) => /^Du bist dabei/.test(m.subject)), "Mail „Du bist dabei“ nach Einladung");
+  const dupInv = await call("POST", `/api/events/${TI}/register`, { body: person(94, { invitation: tiTok[3] }) });
+  check(dupInv.status === 409 && /schon eine Anmeldung/.test(dupInv.json.error), "schon angemeldet: abgelehnt");
+  check((await call("GET", `/api/events/invitation?t=${tiTok[3]}`)).status === 200, "Einladung bleibt nach abgelehnter Anmeldung offen");
+  lk = await call("GET", `/api/events/invitation?t=${tiTok[3]}`, { now: "2099-01-02T10:00:00+01:00" });
+  check(lk.status === 410 && /abgelaufen/.test(lk.json.error), "nach der Abmeldefrist abgelaufen");
+  check((await call("POST", `/api/events/${TI}/register`, { body: person(97, { invitation: tiTok[3] }), now: "2099-01-02T10:00:00+01:00" })).status === 410, "abgelaufene Einladung: Anmeldung abgelehnt");
+  const burstInv = tokenOf((await call("POST", `/api/events/admin/events/${TI}/invitations`, { body: {} })).json.url);
+  const race = await Promise.all([80, 81, 82].map((i) => call("POST", `/api/events/${TI}/register`, { body: person(i, { email: `race${i}@test.de`, invitation: burstInv }) })));
+  check(race.filter((r) => r.status === 200).length === 1, "gleichzeitig mit derselben Einladung: nur eine Anmeldung");
+
   console.log("\n== Fristen");
   const zEmail = det.registrations.find((r) => r.status === "confirmed" && r.email !== wEmail).email;
   look = (await call("GET", `/api/events/registration?t=${tokenFor(zEmail)}`, { now: T_LATE })).json;
@@ -292,7 +340,11 @@ try {
   await waitFor(async () => !(await regsOf("test-reihenfolge")).includes("alt2020@test.de"), "alte Anmeldung gelöscht");
   const nachher = await regsOf("test-reihenfolge");
   check(nachher.length === vorher.length - 1 && fcEmails.every((e) => nachher.includes(e)), "aktuelle Anmeldungen bleiben");
-  check((await regsOf(EV)).length === 40, "Winter-Americano unverändert (40 Zeilen, auch Abgemeldete)");
+  check((await regsOf(EV)).length === 41, "Winter-Americano unverändert (41 Zeilen mit Nachmeldung, auch Abgemeldete)");
+  const altInv = await call("POST", "/api/events/admin/events/test-einladung/invitations", { body: { label: "alt" }, now: "2020-01-15T10:00:00+01:00" });
+  check(altInv.status === 200, "Einladung mit Datum 2020 angelegt");
+  await fetch(`${BASE}/__scheduled?cron=30+2+*+*+*`);
+  await waitFor(async () => !(await call("GET", "/api/events/admin/events/test-einladung")).json.invitations.some((i) => i.label === "alt"), "alte Einladung gelöscht");
 } catch (err) {
   check(false, `Abbruch: ${err?.stack ?? err}`);
 } finally {

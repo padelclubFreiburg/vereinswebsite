@@ -8,6 +8,7 @@ import type { EventConfig } from "./config/types";
 import { findEvent } from "./config/events";
 import { ACTIVE_STATUSES, assignmentActive, cancellationOpen, phaseOf, type EventState, type Phase, type RegistrationStatus } from "./domain/phase";
 import { draw } from "./domain/lottery";
+import { invitationExpiry, invitationPlacement, invitationState, invitationUrl, looksLikeToken, type InvitationStatus } from "./domain/invitation";
 import { validateRegistration } from "./domain/validate";
 import type { Ctx } from "./env";
 import { newId, randomToken } from "./lib/crypto";
@@ -180,6 +181,7 @@ export async function publicStatus(ctx: Ctx, event: EventConfig) {
 }
 
 export async function register(ctx: Ctx, event: EventConfig, body: Record<string, unknown>) {
+  if (typeof body.invitation === "string" && body.invitation.trim() !== "") return registerWithInvitation(ctx, event, body, body.invitation.trim());
   const { phase } = await phaseNow(ctx, event);
   if (phase === "upcoming") throw new AppError(409, "Die Anmeldung ist noch nicht offen.");
   if (phase !== "registration") {
@@ -246,6 +248,200 @@ export async function register(ctx: Ctx, event: EventConfig, body: Record<string
     position: row?.status === "waitlist" ? await waitlistPosition(ctx, event.id, row.rank) : null,
     firstName: input.firstName,
   };
+}
+
+/* ───────────────────────── Einladungen ───────────────────────── */
+
+interface InvitationRow {
+  id: string;
+  event_id: string;
+  token: string;
+  label: string | null;
+  status: InvitationStatus;
+  expires_at: string;
+  registration_id: string | null;
+  created_by: string;
+  created_at: string;
+  used_at: string | null;
+  revoked_by: string | null;
+  revoked_at: string | null;
+}
+
+const INVITATION_UNKNOWN = "Diese Einladung haben wir nicht gefunden. Prüf den Link oder frag beim Organisationsteam nach.";
+
+/** Prüft eine Einladung für die Anmeldeseite. Wirft eine verständliche Meldung, wenn sie nicht (mehr) gilt. */
+export async function lookupInvitation(ctx: Ctx, token: unknown) {
+  if (!looksLikeToken(token)) throw new AppError(404, INVITATION_UNKNOWN);
+  const inv = await ctx.env.DB.prepare(`SELECT * FROM invitation WHERE token = ?1`).bind(token).first<InvitationRow>();
+  const event = inv ? findEvent(ctx.env, inv.event_id) : undefined;
+  if (!inv || !event) throw new AppError(404, INVITATION_UNKNOWN);
+  const state = invitationState(inv, ctx.now);
+  const contact = `Schreib ${event.texts.contact}.`;
+  if (state === "used") throw new AppError(410, `Diese Einladung wurde schon für eine Anmeldung genutzt. Fragen? ${contact}`);
+  if (state === "revoked") throw new AppError(410, `Diese Einladung gilt nicht mehr. Fragen? ${contact}`);
+  if (state === "expired") throw new AppError(410, `Diese Einladung ist am ${formatBerlin(inv.expires_at)} abgelaufen. Fragen? ${contact}`);
+  const [{ phase }, counts] = await Promise.all([phaseNow(ctx, event), countByStatus(ctx, event.id)]);
+  const placement = invitationPlacement(event, phase);
+  return {
+    ok: true,
+    eventId: event.id,
+    eventName: event.name,
+    date: event.texts.date,
+    expiresAt: inv.expires_at,
+    placement,
+    free: Math.max(0, event.capacity - counts.confirmed),
+  };
+}
+
+/**
+ * Anmeldung über eine persönliche Einladung: auch nach Anmeldeschluss, genau einmal je Einladung.
+ * Platz wie in invitationPlacement beschrieben. Einlösen und Anmelden laufen in einem Batch: Die
+ * Anmeldung entsteht nur, wenn die Einladung in diesem Moment noch offen ist.
+ */
+async function registerWithInvitation(ctx: Ctx, event: EventConfig, body: Record<string, unknown>, token: string) {
+  const db = ctx.env.DB;
+  const check = await lookupInvitation(ctx, token);
+  if (check.eventId !== event.id) throw new AppError(404, INVITATION_UNKNOWN);
+  if (check.placement === "blocked") {
+    throw new AppError(409, `Die Plätze sind gerade ausgelost, das Ergebnis ist aber noch nicht verschickt. Probier deinen Link später noch einmal. Fragen? Schreib ${event.texts.contact}.`);
+  }
+  const input = validateRegistration(body);
+  const existing = await db
+    .prepare(`SELECT id FROM registration WHERE event_id = ?1 AND email = ?2 AND status NOT IN ('cancelled', 'excluded')`)
+    .bind(event.id, input.email)
+    .first<{ id: string }>();
+  if (existing) throw new AppError(409, DUPLICATE_MESSAGE);
+
+  const id = newId();
+  const nowIso = iso(ctx.now);
+  const assign = check.placement === "assign" ? 1 : 0;
+  const insert = db
+    .prepare(
+      `INSERT INTO registration (id, event_id, status, first_name, last_name, email, phone, gender, level, note, photo_consent,
+                                 extra, seeded, rank, cancel_token, admin_note, created_at, updated_at, status_changed_at)
+       SELECT ?1, ?2,
+              CASE WHEN ?13 = 0 THEN 'registered'
+                   WHEN (SELECT COUNT(*) FROM registration WHERE event_id = ?2 AND status = 'confirmed') < ?14 THEN 'confirmed'
+                   ELSE 'waitlist' END,
+              ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, '{"invitation":true}',
+              CASE WHEN ?13 = 0 THEN 1 ELSE 0 END,
+              CASE WHEN ?13 = 0 THEN NULL ELSE (SELECT COALESCE(MAX(rank), 0) + 1 FROM registration WHERE event_id = ?2) END,
+              ?11, NULL, ?12, ?12, ?12
+       WHERE EXISTS (SELECT 1 FROM invitation WHERE token = ?15 AND event_id = ?2 AND status = 'open' AND expires_at >= ?12)`,
+    )
+    .bind(
+      id,
+      event.id,
+      input.firstName,
+      input.lastName,
+      input.email,
+      input.phone,
+      input.gender,
+      input.level,
+      input.note || null,
+      input.photoConsent ? 1 : 0,
+      randomToken(),
+      nowIso,
+      assign,
+      event.capacity,
+      token,
+    );
+  const redeem = db
+    .prepare(
+      `UPDATE invitation SET status = 'used', registration_id = ?1, used_at = ?2
+       WHERE token = ?3 AND status = 'open' AND EXISTS (SELECT 1 FROM registration WHERE id = ?1)`,
+    )
+    .bind(id, nowIso, token);
+  const mail = enqueueForRegistration(db, {
+    registrationId: id,
+    template: assign ? "by_status" : "received",
+    dedupeKey: `registered:${id}`,
+    now: ctx.now,
+  });
+  const log = db
+    .prepare(
+      `INSERT INTO audit_log (event_id, registration_id, action, actor, details, created_at)
+       SELECT event_id, id, 'angemeldet-per-einladung', 'teilnehmer:in', json_object('status', status), ?2 FROM registration WHERE id = ?1`,
+    )
+    .bind(id, nowIso);
+  try {
+    await db.batch([insert, redeem, mail, log]);
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new AppError(409, DUPLICATE_MESSAGE);
+    throw err;
+  }
+
+  const row = await db.prepare(`SELECT status, rank FROM registration WHERE id = ?1`).bind(id).first<{ status: RegistrationStatus; rank: number | null }>();
+  if (!row) {
+    // Zwischen Prüfung und Batch eingelöst, zurückgezogen oder abgelaufen: genaue Meldung von lookupInvitation
+    await lookupInvitation(ctx, token);
+    throw new AppError(410, "Diese Einladung gilt nicht mehr.");
+  }
+  dispatch(ctx);
+  return {
+    ok: true,
+    status: row.status,
+    position: row.status === "waitlist" ? await waitlistPosition(ctx, event.id, row.rank) : null,
+    firstName: input.firstName,
+    invitation: true,
+  };
+}
+
+export async function listInvitations(ctx: Ctx, event: EventConfig) {
+  const { results } = await ctx.env.DB.prepare(
+    `SELECT i.*, r.first_name, r.last_name, r.status AS registration_status
+     FROM invitation i LEFT JOIN registration r ON r.id = i.registration_id
+     WHERE i.event_id = ?1 ORDER BY i.created_at DESC`,
+  )
+    .bind(event.id)
+    .all<InvitationRow & { first_name: string | null; last_name: string | null; registration_status: RegistrationStatus | null }>();
+  return results.map((i) => ({
+    id: i.id,
+    label: i.label,
+    state: invitationState(i, ctx.now),
+    url: invitationUrl(ctx.env.PUBLIC_URL, event, i.token),
+    expiresAt: i.expires_at,
+    createdAt: i.created_at,
+    createdBy: i.created_by,
+    usedAt: i.used_at,
+    usedBy: i.first_name ? `${i.first_name} ${i.last_name ?? ""}`.trim() : null,
+    registrationStatus: i.registration_status,
+    revokedAt: i.revoked_at,
+    revokedBy: i.revoked_by,
+  }));
+}
+
+export async function createInvitation(ctx: Ctx, event: EventConfig, actor: string, label: unknown) {
+  const expiresAt = invitationExpiry(event);
+  if (ctx.now > new Date(expiresAt)) {
+    throw new AppError(409, `Die Abmeldefrist (${formatBerlin(expiresAt)}) ist vorbei. Nachmeldungen trägst du jetzt direkt in der Turnier-App ein.`);
+  }
+  const text = typeof label === "string" ? label.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80) : "";
+  const id = newId();
+  const token = randomToken();
+  const nowIso = iso(ctx.now);
+  await ctx.env.DB.batch([
+    ctx.env.DB.prepare(
+      `INSERT INTO invitation (id, event_id, token, label, status, expires_at, created_by, created_at) VALUES (?1, ?2, ?3, ?4, 'open', ?5, ?6, ?7)`,
+    ).bind(id, event.id, token, text || null, expiresAt, actor, nowIso),
+    audit(ctx, { eventId: event.id, action: "einladung-erstellt", actor, details: { invitationId: id, label: text || null } }),
+  ]);
+  return { ok: true, id, url: invitationUrl(ctx.env.PUBLIC_URL, event, token), expiresAt, label: text || null };
+}
+
+export async function revokeInvitation(ctx: Ctx, event: EventConfig, invitationId: string, actor: string) {
+  const nowIso = iso(ctx.now);
+  const res = await ctx.env.DB.batch([
+    ctx.env.DB.prepare(`UPDATE invitation SET status = 'revoked', revoked_by = ?1, revoked_at = ?2 WHERE id = ?3 AND event_id = ?4 AND status = 'open'`).bind(
+      actor,
+      nowIso,
+      invitationId,
+      event.id,
+    ),
+    audit(ctx, { eventId: event.id, action: "einladung-zurueckgezogen", actor, details: { invitationId } }),
+  ]);
+  if (!res[0]?.meta.changes) throw new AppError(409, "Diese Einladung ist schon eingelöst oder zurückgezogen.");
+  return { ok: true };
 }
 
 async function findByToken(ctx: Ctx, token: unknown): Promise<{ reg: RegistrationRow; event: EventConfig }> {
@@ -384,7 +580,7 @@ export async function adminDetail(ctx: Ctx, event: EventConfig) {
   }));
   const mailCounts: Record<string, number> = { pending: 0, sent: 0, skipped: 0, failed: 0 };
   for (const m of mails.results) mailCounts[m.status] = m.n;
-  return { ok: true, event: summary, registrations, mails: mailCounts, failedMails: failed.results };
+  return { ok: true, event: summary, registrations, mails: mailCounts, failedMails: failed.results, invitations: await listInvitations(ctx, event) };
 }
 
 export type AdminAction = "seed" | "unseed" | "exclude" | "cancel" | "reinstate" | "confirm" | "note";
